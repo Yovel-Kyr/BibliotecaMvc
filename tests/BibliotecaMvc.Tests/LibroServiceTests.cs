@@ -15,7 +15,11 @@ public class LibroServiceTests
             .UseInMemoryDatabase(Guid.NewGuid().ToString())
             .Options;
         var db = new ApplicationDbContext(options);
-        var autor = new Autor { Nombre = "Autor de prueba" };
+        var autor = new Autor
+        {
+            Nombre = "Autor de prueba",
+            FechaNacimiento = new DateOnly(1950, 1, 1)
+        };
         db.Autores.Add(autor);
         db.SaveChanges();
         return (db, new LibroService(db), autor.Id);
@@ -82,8 +86,8 @@ public class LibroServiceTests
 
         Assert.True(await svc.DeleteAsync(libro.Id));
 
-        Assert.Null(await svc.GetAsync(libro.Id));                       
-        var fila = await db.Libros.IgnoreQueryFilters().SingleAsync();   
+        Assert.Null(await svc.GetAsync(libro.Id));
+        var fila = await db.Libros.IgnoreQueryFilters().SingleAsync();
         Assert.True(fila.Eliminado);
         Assert.NotNull(fila.EliminadoEn);
     }
@@ -120,7 +124,7 @@ public class LibroServiceTests
         var (_, svc, autorId) = Setup();
         var viejo = await svc.CreateAsync(Input("Libro viejo", "1111111111111", autorId));
         await svc.DeleteAsync(viejo.Id);
-        await svc.CreateAsync(Input("Libro nuevo", "1111111111111", autorId)); 
+        await svc.CreateAsync(Input("Libro nuevo", "1111111111111", autorId));
 
         Assert.Equal(RestoreResult.IsbnDuplicado, await svc.RestoreAsync(viejo.Id));
     }
@@ -132,10 +136,12 @@ public class LibroServiceTests
         var libro = await svc.CreateAsync(Input("Libro A", "1111111111111", autorId));
         await svc.DeleteAsync(libro.Id);
 
-        db.Autores.Remove(await db.Autores.SingleAsync(a => a.Id == autorId)); 
+        db.Entry(libro).State = EntityState.Detached;
+        db.Autores.Remove(await db.Autores.SingleAsync(a => a.Id == autorId));
         await db.SaveChangesAsync();
 
         Assert.Equal(RestoreResult.AutorEliminado, await svc.RestoreAsync(libro.Id));
         Assert.Equal(RestoreResult.NoEncontrado, await svc.RestoreAsync(9999));
     }
+
 }
