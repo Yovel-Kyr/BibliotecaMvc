@@ -3,6 +3,16 @@
 > ⚠️ El código se escribió sin compilarlo en el entorno de generación (sin acceso a NuGet). Ejecuta `dotnet build` y `dotnet test` primero; si algo falla, es un ajuste menor de versión/paquete.
 
 ---
+## Ejemplo de `.env`
+
+Copia `.env.example` a `.env` y reemplaza los valores por los tuyos:
+
+```env
+DB_USER=biblioteca
+DB_PASSWORD=tu_clave_bd
+ADMIN_EMAIL=admin@ejemplo.local
+ADMIN_PASSWORD=CambiaEstaClave123!
+```
 
 ## 1. Ejecutar en local (`dotnet run` + PostgreSQL en Docker)
 
