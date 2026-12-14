@@ -1,0 +1,14 @@
+@model Autor
+@{ ViewData["Title"] = "Nuevo autor"; }
+
+<div class="form-card mx-auto">
+    <h1 class="h3 page-title"><i class="bi bi-person-plus"></i>Nuevo autor</h1>
+    <form asp-action="Create" method="post" class="card card-body">
+        <partial name="_AutorForm" model="Model" />
+        <div class="d-flex gap-2">
+            <button type="submit" class="btn btn-primary"><i class="bi bi-save me-1"></i>Guardar</button>
+            <a class="btn btn-outline-secondary" asp-action="Index">Cancelar</a>
+        </div>
+    </form>
+</div>
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

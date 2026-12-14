@@ -1,0 +1,14 @@
+@model Autor
+@{ ViewData["Title"] = "Editar autor"; }
+
+<div class="form-card mx-auto">
+    <h1 class="h3 page-title"><i class="bi bi-pencil-square"></i>Editar autor</h1>
+    <form asp-action="Edit" asp-route-id="@Model.Id" method="post" class="card card-body">
+        <partial name="_AutorForm" model="Model" />
+        <div class="d-flex gap-2">
+            <button type="submit" class="btn btn-primary"><i class="bi bi-save me-1"></i>Guardar cambios</button>
+            <a class="btn btn-outline-secondary" asp-action="Index">Cancelar</a>
+        </div>
+    </form>
+</div>
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

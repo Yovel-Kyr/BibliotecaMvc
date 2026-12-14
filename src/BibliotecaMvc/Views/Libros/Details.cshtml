@@ -1,0 +1,38 @@
+@model Libro
+@{ ViewData["Title"] = Model.Titulo; }
+
+<div class="card form-card mx-auto overflow-hidden">
+    <div class="d-flex">
+        <div class="ficha-lomo spine-@(Model.Id % 5)"></div>
+        <div class="flex-grow-1">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h1 class="h4 mb-0">@Model.Titulo</h1>
+                <span><span class="badge badge-book">Ficha bibliográfica</span> <span class="badge badge-estado-activo">Activo</span></span>
+            </div>
+            <div class="card-body">
+                <dl class="row ficha mb-0">
+                    <dt class="col-sm-3">Autor</dt>
+                    <dd class="col-sm-9">@Model.Autor.Nombre <span class="text-muted">(@Model.Autor.Nacionalidad)</span></dd>
+                    <dt class="col-sm-3">ISBN</dt><dd class="col-sm-9">@Model.Isbn</dd>
+                    <dt class="col-sm-3">Año</dt><dd class="col-sm-9">@Model.AnioPublicacion</dd>
+                    <dt class="col-sm-3">Precio</dt><dd class="col-sm-9">@Model.Precio.ToString("C")</dd>
+                    <dt class="col-sm-3">Ejemplares</dt><dd class="col-sm-9">@Model.Stock</dd>
+                </dl>
+            </div>
+            <div class="card-footer d-flex flex-wrap gap-2">
+                <a class="btn btn-outline-secondary" asp-action="Index"><i class="bi bi-arrow-left me-1"></i>Volver al catálogo</a>
+                @if (User.Identity?.IsAuthenticated == true)
+                {
+                    <a class="btn btn-outline-primary" asp-action="Edit" asp-route-id="@Model.Id"><i class="bi bi-pencil-square me-1"></i>Editar</a>
+                }
+                @if (User.IsInRole("Admin"))
+                {
+                    <button type="button" class="btn btn-outline-danger" data-bs-toggle="modal" data-bs-target="#confirmDeleteModal"
+                            data-name="@Model.Titulo" data-delete-url="@Url.Action("DeleteConfirmed", "Libros", new { id = Model.Id })">
+                        <i class="bi bi-trash3 me-1"></i>Eliminar
+                    </button>
+                }
+            </div>
+        </div>
+    </div>
+</div>

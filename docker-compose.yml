@@ -1,0 +1,36 @@
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: biblioteca
+      POSTGRES_USER: ${DB_USER:-biblioteca}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Define DB_PASSWORD en el archivo .env}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"   
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-biblioteca} -d biblioteca"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  web:
+    build: .
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "8080:8080"
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      ConnectionStrings__DefaultConnection: Host=db;Port=5432;Database=biblioteca;Username=${DB_USER:-biblioteca};Password=${DB_PASSWORD}
+      Seed__AdminEmail: ${ADMIN_EMAIL:-admin@biblioteca.local}
+      Seed__AdminPassword: ${ADMIN_PASSWORD:?Define ADMIN_PASSWORD en el archivo .env}
+      Swagger__Enabled: "true"
+      UseHttpsRedirection: "false"  
+
+volumes:
+  pgdata:

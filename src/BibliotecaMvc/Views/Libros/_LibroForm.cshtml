@@ -1,0 +1,44 @@
+@model LibroFormViewModel
+
+<p class="form-note"><i class="bi bi-asterisk me-1"></i>Todos los campos son obligatorios.</p>
+<div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+<input type="hidden" asp-for="Id" />
+
+<div class="row g-3 mb-4">
+    <div class="col-md-8">
+        <label asp-for="Titulo" class="form-label required"></label>
+        <input asp-for="Titulo" class="form-control" placeholder="Ej. Cien años de soledad" />
+        <span asp-validation-for="Titulo" class="text-danger"></span>
+    </div>
+    <div class="col-md-4">
+        <label asp-for="Isbn" class="form-label required"></label>
+        <input asp-for="Isbn" class="form-control" maxlength="13" inputmode="numeric" placeholder="13 dígitos" />
+        <span asp-validation-for="Isbn" class="text-danger"></span>
+    </div>
+    <div class="col-md-6">
+        <label asp-for="AutorId" class="form-label required"></label>
+        <select asp-for="AutorId" asp-items="Model.Autores" class="form-select">
+            <option value="">-- Seleccione un autor --</option>
+        </select>
+        <span asp-validation-for="AutorId" class="text-danger"></span>
+    </div>
+    <div class="col-md-6">
+        <label asp-for="AnioPublicacion" class="form-label required"></label>
+        <input asp-for="AnioPublicacion" class="form-control" inputmode="numeric" />
+        <span asp-validation-for="AnioPublicacion" class="text-danger"></span>
+    </div>
+    <div class="col-md-6">
+        <label asp-for="Precio" class="form-label required"></label>
+        <div class="input-group">
+            <span class="input-group-text">$</span>
+            <input asp-for="Precio" class="form-control" inputmode="decimal" placeholder="0.00" />
+        </div>
+        <span asp-validation-for="Precio" class="text-danger"></span>
+        <div class="pw-hint">Use punto como separador decimal (ej. 12.50).</div>
+    </div>
+    <div class="col-md-6">
+        <label asp-for="Stock" class="form-label required"></label>
+        <input asp-for="Stock" class="form-control" inputmode="numeric" placeholder="0" />
+        <span asp-validation-for="Stock" class="text-danger"></span>
+    </div>
+</div>

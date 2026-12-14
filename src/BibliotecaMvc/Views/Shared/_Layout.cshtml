@@ -1,0 +1,151 @@
+@{
+    var toasts = new List<(string Tipo, string Icono, string Mensaje)>();
+    if (TempData["Success"] is string ok) toasts.Add(("success", "bi-check-circle-fill", ok));
+    if (TempData["Error"] is string error) toasts.Add(("danger", "bi-x-octagon-fill", error));
+    if (TempData["Warning"] is string aviso) toasts.Add(("warning", "bi-exclamation-triangle-fill", aviso));
+    if (ViewData.ModelState.ErrorCount > 0 && Context.Request.Method == "POST")
+        toasts.Add(("warning", "bi-exclamation-triangle-fill", "Revisa los campos marcados: hay datos incompletos o inválidos."));
+}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>@ViewData["Title"] · Biblioteca</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>📚</text></svg>" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Lora:wght@400;500;600&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+</head>
+<body class="d-flex flex-column min-vh-100">
+    <nav class="navbar navbar-expand-lg navbar-dark biblio-nav">
+        <div class="container">
+            <a class="navbar-brand" asp-controller="Libros" asp-action="Index"><i class="bi bi-book-half me-1"></i>Biblioteca</a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav"
+                    aria-controls="mainNav" aria-expanded="false" aria-label="Mostrar menú">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="mainNav">
+                <ul class="navbar-nav me-auto">
+                    <li class="nav-item"><a class="nav-link" asp-controller="Libros" asp-action="Index"><i class="bi bi-journals me-1"></i>Catálogo</a></li>
+                    @if (User.IsInRole("Admin"))
+                    {
+                        <li class="nav-item"><a class="nav-link" asp-controller="Autores" asp-action="Index"><i class="bi bi-person-lines-fill me-1"></i>Autores</a></li>
+                        <li class="nav-item"><a class="nav-link" asp-controller="Papelera" asp-action="Index"><i class="bi bi-trash3 me-1"></i>Papelera</a></li>
+                    }
+                </ul>
+                <ul class="navbar-nav ms-auto align-items-lg-center gap-lg-2">
+                    @if (User.Identity?.IsAuthenticated == true)
+                    {
+                        <li class="nav-item">
+                            <span class="navbar-text">
+                                <i class="bi bi-person-circle me-1"></i>@User.Identity.Name
+                                @if (User.IsInRole("Admin")) { <span class="badge text-bg-warning ms-1">Admin</span> }
+                            </span>
+                        </li>
+                        <li class="nav-item">
+                            <form asp-controller="Account" asp-action="Logout" method="post" class="d-inline">
+                                <button type="submit" class="btn btn-outline-light btn-sm"><i class="bi bi-box-arrow-right me-1"></i>Salir</button>
+                            </form>
+                        </li>
+                    }
+                    else
+                    {
+                        <li class="nav-item"><a class="nav-link" asp-controller="Account" asp-action="Login"><i class="bi bi-box-arrow-in-right me-1"></i>Ingresar</a></li>
+                        <li class="nav-item"><a class="btn btn-gold btn-sm" asp-controller="Account" asp-action="Register">Crear cuenta</a></li>
+                    }
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    @* Toasts (arriba a la derecha) *@
+    <div class="toast-container position-fixed top-0 end-0 p-3" id="toastContainer" style="z-index:1100">
+        @foreach (var t in toasts)
+        {
+            <div class="toast align-items-center text-bg-@t.Tipo border-0" role="alert" aria-live="assertive" aria-atomic="true" data-bs-delay="6000">
+                <div class="d-flex">
+                    <div class="toast-body"><i class="bi @t.Icono me-2"></i>@t.Mensaje</div>
+                    <button type="button" class="btn-close @(t.Tipo == "warning" ? "" : "btn-close-white") me-2 m-auto" data-bs-dismiss="toast" aria-label="Cerrar"></button>
+                </div>
+            </div>
+        }
+    </div>
+
+    <main class="container py-4 flex-grow-1">
+        @RenderBody()
+    </main>
+
+    @if (User.IsInRole("Admin"))
+    {
+        @* Modal de confirmación de borrado (lo reutilizan Libros y Autores) *@
+        <div class="modal fade" id="confirmDeleteModal" tabindex="-1" aria-labelledby="confirmDeleteLabel" aria-hidden="true">
+            <div class="modal-dialog modal-dialog-centered">
+                <div class="modal-content biblio-modal">
+                    <div class="modal-header">
+                        <h5 class="modal-title" id="confirmDeleteLabel"><i class="bi bi-exclamation-triangle-fill me-2 text-warning"></i>Confirmar eliminación</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+                    </div>
+                    <form method="post" id="confirmDeleteForm">
+                        @Html.AntiForgeryToken()
+                        <div class="modal-body">
+                            <p class="mb-2">¿Seguro que deseas eliminar <strong id="confirmDeleteName"></strong>?</p>
+                            <p class="small text-muted mb-0"><i class="bi bi-info-circle me-1"></i>Se archivará (borrado lógico): dejará de mostrarse, pero se conserva en la base de datos y podrás restaurarlo desde la Papelera.</p>
+                        </div>
+                        <div class="modal-footer">
+                            <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button>
+                            <button type="submit" class="btn btn-danger"><i class="bi bi-trash3 me-1"></i>Sí, eliminar</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    }
+
+    <footer class="biblio-footer py-3 text-center">
+        <i class="bi bi-book"></i> Biblioteca · Donde cada libro encuentra a su lector · @DateTime.Now.Year
+    </footer>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // Mostrar los toasts generados por el servidor
+        document.querySelectorAll('#toastContainer .toast').forEach(function (el) {
+            bootstrap.Toast.getOrCreateInstance(el).show();
+        });
+
+        // Toast desde JavaScript: showToast('success' | 'danger' | 'warning', 'mensaje')
+        window.showToast = function (tipo, mensaje) {
+            var cont = document.getElementById('toastContainer');
+            Array.from(cont.querySelectorAll('.toast-body')).forEach(function (b) {
+                if (b.textContent.trim() === mensaje) { bootstrap.Toast.getOrCreateInstance(b.closest('.toast')).hide(); b.closest('.toast').remove(); }
+            });
+            var el = document.createElement('div');
+            el.className = 'toast align-items-center text-bg-' + tipo + ' border-0';
+            el.setAttribute('role', 'alert');
+            el.setAttribute('data-bs-delay', '5000');
+            var wrap = document.createElement('div'); wrap.className = 'd-flex';
+            var body = document.createElement('div'); body.className = 'toast-body'; body.textContent = mensaje;
+            var btn = document.createElement('button'); btn.type = 'button';
+            btn.className = 'btn-close ' + (tipo === 'warning' ? '' : 'btn-close-white') + ' me-2 m-auto';
+            btn.setAttribute('data-bs-dismiss', 'toast'); btn.setAttribute('aria-label', 'Cerrar');
+            wrap.appendChild(body); wrap.appendChild(btn); el.appendChild(wrap); cont.appendChild(el);
+            el.addEventListener('hidden.bs.toast', function () { el.remove(); });
+            bootstrap.Toast.getOrCreateInstance(el).show();
+        };
+
+        // Modal de borrado
+        var delModal = document.getElementById('confirmDeleteModal');
+        if (delModal) {
+            delModal.addEventListener('show.bs.modal', function (ev) {
+                var b = ev.relatedTarget; if (!b) return;
+                delModal.querySelector('#confirmDeleteName').textContent = b.getAttribute('data-name');
+                delModal.querySelector('#confirmDeleteForm').setAttribute('action', b.getAttribute('data-delete-url'));
+            });
+        }
+    </script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

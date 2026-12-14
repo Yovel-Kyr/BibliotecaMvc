@@ -1,0 +1,127 @@
+@model LibroIndexViewModel
+@{
+    ViewData["Title"] = "Catálogo";
+    var ordenes = new[]
+    {
+        ("", "Título (A-Z)"), ("titulo_desc", "Título (Z-A)"),
+        ("precio", "Precio ↑"), ("precio_desc", "Precio ↓"),
+        ("anio", "Año ↑"), ("anio_desc", "Año ↓")
+    };
+    var r = Model.Resultado;
+    var autenticado = User.Identity?.IsAuthenticated == true;
+    var esAdmin = User.IsInRole("Admin");
+}
+
+<section class="biblio-hero mb-4">
+    <div class="hero-text">
+        <span class="hero-eyebrow"><i class="bi bi-bookmarks me-1"></i>Fondo bibliográfico</span>
+        <h1>Catálogo de la Biblioteca</h1>
+        <p>Busca por título, ISBN o autor y administra los ejemplares disponibles.</p>
+    </div>
+    <div class="d-flex align-items-center gap-3">
+        <div class="hero-stat"><span class="num">@r.TotalCount</span><span class="lbl">libro(s) encontrados</span></div>
+        @if (autenticado)
+        {
+            <a class="btn btn-gold" asp-action="Create"><i class="bi bi-plus-lg me-1"></i>Nuevo libro</a>
+        }
+    </div>
+</section>
+
+@* Búsqueda / filtro / orden por query params (son filtros opcionales, no un formulario de datos) *@
+<form method="get" asp-action="Index" class="card card-body mb-4">
+    <div class="row g-2">
+        <div class="col-md-4">
+            <div class="input-group">
+                <span class="input-group-text"><i class="bi bi-search"></i></span>
+                <input name="q" value="@Model.Q" class="form-control" placeholder="Título, ISBN o autor" />
+            </div>
+        </div>
+        <div class="col-md-3">
+            @Html.DropDownList("autorId", Model.Autores, "Todos los autores", new { @class = "form-select" })
+        </div>
+        <div class="col-md-3">
+            <select name="orden" class="form-select">
+                @foreach (var (valor, texto) in ordenes)
+                {
+                    <option value="@valor" selected="@((Model.Orden ?? "") == valor)">@texto</option>
+                }
+            </select>
+        </div>
+        <div class="col-md-2 d-grid d-md-flex gap-2">
+            <button class="btn btn-primary flex-fill" type="submit"><i class="bi bi-funnel me-1"></i>Filtrar</button>
+            <a class="btn btn-outline-secondary" asp-action="Index" title="Limpiar filtros" aria-label="Limpiar filtros"><i class="bi bi-x-lg"></i></a>
+        </div>
+    </div>
+</form>
+
+@if (!r.Items.Any())
+{
+    <div class="alert alert-warning"><i class="bi bi-info-circle me-1"></i>No se encontraron libros con esos criterios.</div>
+}
+else
+{
+    <div class="table-wrap">
+        <div class="table-responsive">
+            <table class="table table-catalog table-hover align-middle">
+                <thead>
+                    <tr>
+                        <th>Libro</th><th>Autor</th><th>Año</th>
+                        <th class="text-end">Precio</th><th class="text-end">Stock</th><th class="text-end">Acciones</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var l in r.Items)
+                    {
+                        <tr>
+                            <td>
+                                <div class="titulo-cell">
+                                    <span class="spine spine-@(l.Id % 5)"></span>
+                                    <div>
+                                        <a class="fw-semibold text-decoration-none" asp-action="Details" asp-route-id="@l.Id">@l.Titulo</a>
+                                        <div class="isbn">ISBN @l.Isbn</div>
+                                    </div>
+                                </div>
+                            </td>
+                            <td>@l.Autor.Nombre</td>
+                            <td>@l.AnioPublicacion</td>
+                            <td class="text-end">@l.Precio.ToString("C")</td>
+                            <td class="text-end"><span class="badge badge-book">@l.Stock</span></td>
+                            <td class="text-end text-nowrap">
+                                <a class="btn btn-sm btn-outline-secondary" asp-action="Details" asp-route-id="@l.Id" title="Ver ficha" aria-label="Ver ficha"><i class="bi bi-eye"></i></a>
+                                @if (autenticado)
+                                {
+                                    <a class="btn btn-sm btn-outline-primary" asp-action="Edit" asp-route-id="@l.Id" title="Editar" aria-label="Editar"><i class="bi bi-pencil-square"></i></a>
+                                }
+                                @if (esAdmin)
+                                {
+                                    <button type="button" class="btn btn-sm btn-outline-danger" title="Eliminar" aria-label="Eliminar"
+                                            data-bs-toggle="modal" data-bs-target="#confirmDeleteModal"
+                                            data-name="@l.Titulo"
+                                            data-delete-url="@Url.Action("DeleteConfirmed", "Libros", new { id = l.Id })">
+                                        <i class="bi bi-trash3"></i>
+                                    </button>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="d-flex justify-content-between align-items-center mt-3">
+        <span class="text-muted small">Página @r.PageIndex de @r.TotalPages</span>
+        <nav aria-label="Paginación">
+            <ul class="pagination mb-0">
+                <li class="page-item @(r.HasPrevious ? "" : "disabled")">
+                    <a class="page-link" asp-action="Index" asp-route-q="@Model.Q" asp-route-autorId="@Model.AutorId"
+                       asp-route-orden="@Model.Orden" asp-route-pagina="@(r.PageIndex - 1)"><i class="bi bi-chevron-left"></i> Anterior</a>
+                </li>
+                <li class="page-item @(r.HasNext ? "" : "disabled")">
+                    <a class="page-link" asp-action="Index" asp-route-q="@Model.Q" asp-route-autorId="@Model.AutorId"
+                       asp-route-orden="@Model.Orden" asp-route-pagina="@(r.PageIndex + 1)">Siguiente <i class="bi bi-chevron-right"></i></a>
+                </li>
+            </ul>
+        </nav>
+    </div>
+}

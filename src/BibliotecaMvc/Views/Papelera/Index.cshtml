@@ -1,0 +1,114 @@
+@model PapeleraViewModel
+@{
+    ViewData["Title"] = "Papelera";
+    var enAutores = Model.Tab == "autores";
+}
+
+<h1 class="h3 page-title"><i class="bi bi-trash3"></i>Papelera</h1>
+<p class="text-muted">Registros eliminados. Al restaurarlos vuelven con todos sus datos.</p>
+
+<ul class="nav nav-tabs biblio-tabs mb-3" role="tablist">
+    <li class="nav-item" role="presentation">
+        <button class="nav-link @(enAutores ? "" : "active")" data-bs-toggle="tab" data-bs-target="#tab-libros" type="button" role="tab">
+            <i class="bi bi-journals me-1"></i>Libros <span class="badge badge-book">@Model.Libros.Count</span>
+        </button>
+    </li>
+    <li class="nav-item" role="presentation">
+        <button class="nav-link @(enAutores ? "active" : "")" data-bs-toggle="tab" data-bs-target="#tab-autores" type="button" role="tab">
+            <i class="bi bi-person-lines-fill me-1"></i>Autores <span class="badge badge-book">@Model.Autores.Count</span>
+        </button>
+    </li>
+</ul>
+
+<div class="tab-content">
+    @* ---------- Libros eliminados ---------- *@
+    <div class="tab-pane fade @(enAutores ? "" : "show active")" id="tab-libros" role="tabpanel">
+        @if (!Model.Libros.Any())
+        {
+            <div class="alert alert-info"><i class="bi bi-check2-circle me-1"></i>No hay libros en la papelera.</div>
+        }
+        else
+        {
+            <div class="table-wrap">
+                <div class="table-responsive">
+                    <table class="table table-catalog table-hover align-middle">
+                        <thead>
+                            <tr><th>Libro</th><th>Autor</th><th>Estado</th><th>Eliminado el</th><th class="text-end">Acciones</th></tr>
+                        </thead>
+                        <tbody>
+                        @foreach (var l in Model.Libros)
+                        {
+                            <tr>
+                                <td>
+                                    <div class="fw-semibold">@l.Titulo</div>
+                                    <div class="isbn">ISBN @l.Isbn</div>
+                                </td>
+                                <td>
+                                    @l.Autor.Nombre
+                                    @if (l.Autor.Eliminado) { <span class="badge badge-estado-eliminado ms-1">autor eliminado</span> }
+                                </td>
+                                <td><span class="badge badge-estado-eliminado">Eliminado</span></td>
+                                <td>
+                                    <time class="local-dt" datetime="@l.EliminadoEn?.ToString("o")">@l.EliminadoEn?.ToString("dd/MM/yyyy HH:mm") UTC</time>
+                                </td>
+                                <td class="text-end">
+                                    <form asp-action="RestoreLibro" asp-route-id="@l.Id" method="post" class="d-inline">
+                                        <button type="submit" class="btn btn-sm btn-success"><i class="bi bi-arrow-counterclockwise me-1"></i>Restaurar</button>
+                                    </form>
+                                </td>
+                            </tr>
+                        }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        }
+    </div>
+
+    @* ---------- Autores eliminados ---------- *@
+    <div class="tab-pane fade @(enAutores ? "show active" : "")" id="tab-autores" role="tabpanel">
+        @if (!Model.Autores.Any())
+        {
+            <div class="alert alert-info"><i class="bi bi-check2-circle me-1"></i>No hay autores en la papelera.</div>
+        }
+        else
+        {
+            <div class="table-wrap">
+                <div class="table-responsive">
+                    <table class="table table-catalog table-hover align-middle">
+                        <thead>
+                            <tr><th>Autor</th><th>Nacionalidad</th><th>Estado</th><th>Eliminado el</th><th class="text-end">Acciones</th></tr>
+                        </thead>
+                        <tbody>
+                        @foreach (var a in Model.Autores)
+                        {
+                            <tr>
+                                <td class="fw-semibold">@a.Nombre</td>
+                                <td>@a.Nacionalidad</td>
+                                <td><span class="badge badge-estado-eliminado">Eliminado</span></td>
+                                <td>
+                                    <time class="local-dt" datetime="@a.EliminadoEn?.ToString("o")">@a.EliminadoEn?.ToString("dd/MM/yyyy HH:mm") UTC</time>
+                                </td>
+                                <td class="text-end">
+                                    <form asp-action="RestoreAutor" asp-route-id="@a.Id" method="post" class="d-inline">
+                                        <button type="submit" class="btn btn-sm btn-success"><i class="bi bi-arrow-counterclockwise me-1"></i>Restaurar</button>
+                                    </form>
+                                </td>
+                            </tr>
+                        }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        }
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        document.querySelectorAll('time.local-dt').forEach(function (t) {
+            var d = new Date(t.getAttribute('datetime'));
+            if (!isNaN(d)) t.textContent = d.toLocaleString('es-EC', { dateStyle: 'short', timeStyle: 'short' });
+        });
+    </script>
+}

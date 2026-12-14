@@ -1,0 +1,46 @@
+@model IEnumerable<Autor>
+@{ ViewData["Title"] = "Autores"; }
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h3 page-title mb-0"><i class="bi bi-person-lines-fill"></i>Autores</h1>
+    <a class="btn btn-gold" asp-action="Create"><i class="bi bi-plus-lg me-1"></i>Nuevo autor</a>
+</div>
+
+<div class="table-wrap">
+    <div class="table-responsive">
+        <table class="table table-catalog table-hover align-middle">
+            <thead>
+                <tr><th>Nombre</th><th>Nacionalidad</th><th>Nacimiento</th><th class="text-center">Libros</th><th class="text-end">Acciones</th></tr>
+            </thead>
+            <tbody>
+            @foreach (var a in Model)
+            {
+                <tr>
+                    <td class="fw-semibold">@a.Nombre</td>
+                    <td>@a.Nacionalidad</td>
+                    <td>@a.FechaNacimiento?.ToString("dd/MM/yyyy")</td>
+                    <td class="text-center"><span class="badge badge-book">@a.Libros.Count</span></td>
+                    <td class="text-end text-nowrap">
+                        <a class="btn btn-sm btn-outline-primary" asp-action="Edit" asp-route-id="@a.Id" title="Editar" aria-label="Editar"><i class="bi bi-pencil-square"></i></a>
+                        @if (a.Libros.Any())
+                        {
+                            <span class="d-inline-block" tabindex="0" title="No se puede eliminar: tiene libros asociados">
+                                <button type="button" class="btn btn-sm btn-outline-danger" disabled aria-label="Eliminar (deshabilitado)"><i class="bi bi-trash3"></i></button>
+                            </span>
+                        }
+                        else
+                        {
+                            <button type="button" class="btn btn-sm btn-outline-danger" title="Eliminar" aria-label="Eliminar"
+                                    data-bs-toggle="modal" data-bs-target="#confirmDeleteModal"
+                                    data-name="@a.Nombre"
+                                    data-delete-url="@Url.Action("DeleteConfirmed", "Autores", new { id = a.Id })">
+                                <i class="bi bi-trash3"></i>
+                            </button>
+                        }
+                    </td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+</div>

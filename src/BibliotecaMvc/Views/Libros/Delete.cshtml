@@ -1,0 +1,15 @@
+@* Página de respaldo (sin JavaScript). El flujo normal usa el modal de confirmación del catálogo. *@
+@model Libro
+@{ ViewData["Title"] = "Eliminar libro"; }
+
+<div class="card form-card mx-auto border-danger">
+    <div class="card-header bg-danger text-white">Confirmar eliminación</div>
+    <div class="card-body">
+        <p>¿Seguro que deseas eliminar <strong>@Model.Titulo</strong> (@Model.Autor.Nombre, @Model.AnioPublicacion)?</p>
+        <p class="small text-muted">Se archivará (borrado lógico): dejará de mostrarse, pero podrás restaurarlo desde la Papelera.</p>
+        <form asp-action="DeleteConfirmed" asp-route-id="@Model.Id" method="post" class="d-flex gap-2">
+            <button type="submit" class="btn btn-danger">Sí, eliminar</button>
+            <a class="btn btn-outline-secondary" asp-action="Details" asp-route-id="@Model.Id">Cancelar</a>
+        </form>
+    </div>
+</div>
