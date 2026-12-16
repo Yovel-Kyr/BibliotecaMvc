@@ -161,3 +161,7 @@ h1, h2, h3, h4, h5, .navbar-brand, .hero-text h1 {
 .biblio-tabs .nav-link:hover { color: var(--burgundy); border-color: var(--line); }
 .biblio-tabs .nav-link.active { background: var(--paper); color: var(--burgundy); font-weight: 700; border-color: var(--gold) var(--gold) var(--paper); }
 .btn-success { --bs-btn-bg: var(--forest); --bs-btn-border-color: var(--forest); --bs-btn-hover-bg: #243a2d; --bs-btn-hover-border-color: #243a2d; }
+
+/* ---------- Disponibilidad ---------- */
+.form-switch .form-check-input:checked { background-color: var(--burgundy); border-color: var(--burgundy); }
+.form-switch .form-check-input:focus { border-color: var(--gold); box-shadow: 0 0 0 .2rem rgba(184, 137, 59, .25); }

@@ -1,5 +1,6 @@
 using BibliotecaMvc.Data;
 using BibliotecaMvc.Models;
+using BibliotecaMvc.Disponibilidad;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -8,6 +9,7 @@ namespace BibliotecaMvc.Controllers;
 
 [Authorize(Roles = "Admin")]
 [Route("autores")]
+[ModuloDisponibilidad("autores", Nombre = "Autores")]
 public class AutoresController : Controller
 {
     private readonly ApplicationDbContext _db;

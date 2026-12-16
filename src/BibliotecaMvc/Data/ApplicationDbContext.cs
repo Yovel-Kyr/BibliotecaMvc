@@ -11,6 +11,8 @@ public class ApplicationDbContext : IdentityDbContext<IdentityUser>
 
     public DbSet<Autor> Autores => Set<Autor>();
     public DbSet<Libro> Libros => Set<Libro>();
+    public DbSet<DisponibilidadApi> DisponibilidadApis => Set<DisponibilidadApi>();
+    public DbSet<AjusteDisponibilidad> AjustesDisponibilidad => Set<AjusteDisponibilidad>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -22,6 +24,21 @@ public class ApplicationDbContext : IdentityDbContext<IdentityUser>
             e.Property(a => a.Nacionalidad).HasMaxLength(60).IsRequired();
             
             e.HasQueryFilter(a => !a.Eliminado);
+        });
+
+        builder.Entity<AjusteDisponibilidad>(e =>
+        {
+            e.Property(a => a.Id).ValueGeneratedNever();
+            e.Property(a => a.ZonaHoraria).HasMaxLength(100).IsRequired();
+            e.Property(a => a.ActualizadoPor).HasMaxLength(256);
+        });
+
+        builder.Entity<DisponibilidadApi>(e =>
+        {
+            e.Property(d => d.Clave).HasMaxLength(50).IsRequired();
+            e.Property(d => d.Nombre).HasMaxLength(100).IsRequired();
+            e.Property(d => d.ActualizadoPor).HasMaxLength(256);
+            e.HasIndex(d => d.Clave).IsUnique();
         });
 
         builder.Entity<Libro>(e =>

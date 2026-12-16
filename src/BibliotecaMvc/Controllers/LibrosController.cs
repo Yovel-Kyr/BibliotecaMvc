@@ -1,5 +1,6 @@
 using BibliotecaMvc.Services;
 using BibliotecaMvc.ViewModels;
+using BibliotecaMvc.Disponibilidad;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -7,6 +8,7 @@ namespace BibliotecaMvc.Controllers;
 
 [Route("libros")]
 [Authorize]
+[ModuloDisponibilidad("libros", Nombre = "Libros")]
 public class LibrosController : Controller
 {
     private const int PageSize = 5;

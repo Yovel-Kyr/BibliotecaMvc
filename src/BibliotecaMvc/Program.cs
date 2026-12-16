@@ -1,5 +1,6 @@
 using System.Globalization;
 using BibliotecaMvc.Data;
+using BibliotecaMvc.Disponibilidad;
 using BibliotecaMvc.Services;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Identity;
@@ -56,6 +57,15 @@ builder.Services.ConfigureApplicationCookie(o =>
 });
 
 builder.Services.AddScoped<ILibroService, LibroService>();
+
+// ---- Disponibilidad horaria ----
+var zonaHoraria = TimeZoneInfo.FindSystemTimeZoneById(
+    builder.Configuration["Disponibilidad:ZonaHoraria"] ?? "America/Guayaquil");
+builder.Services.AddMemoryCache();
+builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddSingleton<RegistroModulos>();
+builder.Services.AddSingleton<IDisponibilidadService>(sp => ActivatorUtilities.CreateInstance<DisponibilidadService>(sp, zonaHoraria));
+
 builder.Services.AddControllersWithViews(o =>
     {
         
@@ -150,6 +160,7 @@ app.UseRequestLocalization(new RequestLocalizationOptions()
 app.UseRouting();
 app.UseAuthentication();
 app.UseAuthorization();
+app.UseMiddleware<DisponibilidadMiddleware>();
 
 app.MapHealthChecks("/health");                                                   
 app.MapHealthChecks("/health/live", new() { Predicate = _ => false });            
@@ -163,6 +174,7 @@ using (var scope = app.Services.CreateScope())
     if (db.Database.GetMigrations().Any()) await db.Database.MigrateAsync();
     else await db.Database.EnsureCreatedAsync(); 
     await DbSeeder.SeedAsync(scope.ServiceProvider, app.Configuration, app.Logger);
+    await DisponibilidadInicializador.InicializarAsync(scope.ServiceProvider);
 }
 
 app.Run();

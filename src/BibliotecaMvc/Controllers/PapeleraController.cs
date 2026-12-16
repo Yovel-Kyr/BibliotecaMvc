@@ -1,6 +1,7 @@
 using BibliotecaMvc.Data;
 using BibliotecaMvc.Services;
 using BibliotecaMvc.ViewModels;
+using BibliotecaMvc.Disponibilidad;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -9,6 +10,7 @@ namespace BibliotecaMvc.Controllers;
 
 [Authorize(Roles = "Admin")]
 [Route("papelera")]
+[ModuloDisponibilidad("papelera", Nombre = "Papelera")]
 public class PapeleraController : Controller
 {
     private readonly ILibroService _libros;

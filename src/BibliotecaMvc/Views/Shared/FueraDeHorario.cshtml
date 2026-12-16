@@ -1,0 +1,29 @@
+@using BibliotecaMvc.Disponibilidad
+@model BloqueoHorario
+@{ ViewData["Title"] = $"{Model.Modulo} no disponible"; }
+
+<div class="text-center py-5">
+    <i class="bi bi-clock-history display-1" style="color:var(--burgundy)"></i>
+    <h1 class="h3 mt-3">@Model.Modulo: temporalmente no disponible</h1>
+    <p><span class="badge badge-estado-eliminado">Fuera de horario</span></p>
+    <p class="mb-1">Horario de atención: <strong>@Model.HoraInicio a @Model.HoraFin</strong></p>
+    <p class="text-muted">Hora actual: @Model.HoraActual (@Model.ZonaHoraria)</p>
+
+    @if (Context.Request.Method != "GET")
+    {
+        <div class="alert alert-warning d-inline-block">
+            <i class="bi bi-exclamation-triangle-fill me-1"></i>No se guardó ningún cambio.
+        </div>
+    }
+
+    <div class="d-flex justify-content-center gap-2 mt-2">
+        @if (User.IsInRole("Admin"))
+        {
+            <a class="btn btn-primary" asp-controller="Disponibilidad" asp-action="Index"><i class="bi bi-sliders me-1"></i>Configurar horarios</a>
+        }
+        @if (Model.Clave != "libros.ver")
+        {
+            <a class="btn btn-outline-secondary" asp-controller="Libros" asp-action="Index"><i class="bi bi-arrow-left me-1"></i>Volver al catálogo</a>
+        }
+    </div>
+</div>

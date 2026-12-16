@@ -1,6 +1,7 @@
 using BibliotecaMvc.Models;
 using BibliotecaMvc.Services;
 using BibliotecaMvc.ViewModels;
+using BibliotecaMvc.Disponibilidad;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -11,6 +12,7 @@ public record LibroDto(int Id, string Titulo, string Isbn, int AnioPublicacion, 
 [ApiController]
 [Route("api/libros")]
 [Authorize]
+[ModuloDisponibilidad("libros", Nombre = "Libros")]
 public class LibrosApiController : ControllerBase
 {
     private readonly ILibroService _service;

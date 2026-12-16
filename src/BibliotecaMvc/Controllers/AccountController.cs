@@ -2,10 +2,11 @@ using BibliotecaMvc.ViewModels;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
-
+using BibliotecaMvc.Disponibilidad;
 namespace BibliotecaMvc.Controllers;
 
 [AllowAnonymous]
+[SinRestriccionHoraria]
 public class AccountController : Controller
 {
     private readonly UserManager<IdentityUser> _users;

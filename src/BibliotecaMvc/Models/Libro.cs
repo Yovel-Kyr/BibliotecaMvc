@@ -12,7 +12,6 @@ public class Libro : ISoftDelete
     public int AutorId { get; set; }
     public Autor Autor { get; set; } = null!;
 
-    // Borrado lógico
     public bool Eliminado { get; set; }
     public DateTime? EliminadoEn { get; set; }
 }
