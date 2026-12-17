@@ -49,7 +49,7 @@ public class ApplicationDbContext : IdentityDbContext<IdentityUser>
             e.HasQueryFilter(l => l.Estado != EstadoRegistro.Eliminado);
 
             e.HasIndex(l => l.Isbn).IsUnique()
-             .HasFilter($"\"Estado\" <> {(int)EstadoRegistro.Eliminado}");
+             .HasFilter($"[Estado] <> {(int)EstadoRegistro.Eliminado}");
 
             e.HasOne(l => l.Autor)
              .WithMany(a => a.Libros)

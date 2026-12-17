@@ -22,7 +22,7 @@ if (string.IsNullOrWhiteSpace(connectionString))
         "Define ConnectionStrings:DefaultConnection (dotnet user-secrets o variable ConnectionStrings__DefaultConnection).");
 
 // ---- Servicios ----
-builder.Services.AddDbContext<ApplicationDbContext>(o => o.UseNpgsql(connectionString));
+builder.Services.AddDbContext<ApplicationDbContext>(o => o.UseSqlServer(connectionString));
 
 builder.Services
     .AddIdentity<IdentityUser, IdentityRole>(o =>
@@ -172,7 +172,7 @@ builder.Services.AddSwaggerGen(o =>
 });
 
 builder.Services.AddHealthChecks()
-    .AddDbContextCheck<ApplicationDbContext>("postgres");
+    .AddDbContextCheck<ApplicationDbContext>("sqlserver");
 
 builder.Services.Configure<ForwardedHeadersOptions>(o =>
 {

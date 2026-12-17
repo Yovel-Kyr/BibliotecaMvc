@@ -8,32 +8,28 @@
 Copia `.env.example` a `.env` y reemplaza los valores por los tuyos:
 
 ```env
-DB_USER=biblioteca
-DB_PASSWORD=tu_clave_bd
+DB_PASSWORD=TuClaveSql_2024
 ADMIN_EMAIL=admin@ejemplo.local
 ADMIN_PASSWORD=CambiaEstaClave123!
 ```
 
-## 1. Ejecutar en local (`dotnet run` + PostgreSQL en Docker)
+## 1. Ejecutar en local (`dotnet run` + SQL Server en Docker)
 
 ```bash
-cp .env.example .env                  
-docker compose up -d db               
+cp .env.example .env
+docker compose up -d db
 
 cd src/BibliotecaMvc
-dotnet user-secrets set "ConnectionStrings:DefaultConnection" "Host=localhost;Port=5432;Database=biblioteca;Username=biblioteca;Password=<DB_PASSWORD del .env>"
+dotnet user-secrets set "ConnectionStrings:DefaultConnection" "Server=localhost,1433;Database=biblioteca;User Id=sa;Password=<DB_PASSWORD del .env>;TrustServerCertificate=True"
 dotnet user-secrets set "Seed:AdminEmail" "admin@biblioteca.local"
 dotnet user-secrets set "Seed:AdminPassword" "Cambia-Esta-Clave-123"
 
 dotnet tool install --global dotnet-ef --version 8.*
 dotnet ef migrations add InitialCreate
-dotnet ef database update              
+dotnet ef database update
 
-dotnet run --launch-profile http       
-dotnet test ../../BibliotecaMvc.sln    
-```
-
-> Si no existe la carpeta `Migrations/`, `Program.cs` usa `EnsureCreated()` como *fallback* de demo. **No mezcles** `EnsureCreated` con migraciones: genera las migraciones antes del primer arranque real.
+dotnet run --launch-profile http
+dotnet test ../../BibliotecaMvc.sln
 
 ---
 
