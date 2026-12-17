@@ -12,6 +12,6 @@ public class Libro : ISoftDelete
     public int AutorId { get; set; }
     public Autor Autor { get; set; } = null!;
 
-    public bool Eliminado { get; set; }
+    public EstadoRegistro Estado { get; set; } = EstadoRegistro.Activo;
     public DateTime? EliminadoEn { get; set; }
 }

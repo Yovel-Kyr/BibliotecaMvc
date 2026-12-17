@@ -22,8 +22,8 @@ public class ApplicationDbContext : IdentityDbContext<IdentityUser>
         {
             e.Property(a => a.Nombre).HasMaxLength(100).IsRequired();
             e.Property(a => a.Nacionalidad).HasMaxLength(60).IsRequired();
-            
-            e.HasQueryFilter(a => !a.Eliminado);
+
+            e.HasQueryFilter(a => a.Estado != EstadoRegistro.Eliminado);
         });
 
         builder.Entity<AjusteDisponibilidad>(e =>
@@ -46,9 +46,10 @@ public class ApplicationDbContext : IdentityDbContext<IdentityUser>
             e.Property(l => l.Titulo).HasMaxLength(150).IsRequired();
             e.Property(l => l.Isbn).HasMaxLength(13).IsRequired();
             e.Property(l => l.Precio).HasPrecision(10, 2);
-            e.HasQueryFilter(l => !l.Eliminado);
+            e.HasQueryFilter(l => l.Estado != EstadoRegistro.Eliminado);
 
-            e.HasIndex(l => l.Isbn).IsUnique().HasFilter("\"Eliminado\" = false");
+            e.HasIndex(l => l.Isbn).IsUnique()
+             .HasFilter($"\"Estado\" <> {(int)EstadoRegistro.Eliminado}");
 
             e.HasOne(l => l.Autor)
              .WithMany(a => a.Libros)
@@ -69,14 +70,16 @@ public class ApplicationDbContext : IdentityDbContext<IdentityUser>
         return base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
     }
 
-    private void AplicarBorradoLogico()
-    {
-        var eliminados = ChangeTracker.Entries<ISoftDelete>().Where(e => e.State == EntityState.Deleted).ToList();
+    private void AplicarBorradoLogico(){
+        var eliminados = ChangeTracker.Entries<ISoftDelete>()
+        .Where(e => e.State == EntityState.Deleted && e.Entity.Estado != EstadoRegistro.Eliminado)
+        .ToList();
+        
         foreach (var entry in eliminados)
         {
             entry.State = EntityState.Modified;
-            entry.Entity.Eliminado = true;
+            entry.Entity.Estado = EstadoRegistro.Eliminado;
             entry.Entity.EliminadoEn = DateTime.UtcNow;
+            }
         }
-    }
 }

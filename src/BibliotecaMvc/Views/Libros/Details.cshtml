@@ -7,7 +7,7 @@
         <div class="flex-grow-1">
             <div class="card-header d-flex justify-content-between align-items-center">
                 <h1 class="h4 mb-0">@Model.Titulo</h1>
-                <span><span class="badge badge-book">Ficha bibliográfica</span> <span class="badge badge-estado-activo">Activo</span></span>
+                <span><span class="badge badge-book">Ficha bibliográfica</span> <span class="@Model.Estado.BadgeCss()">@Model.Estado</span></span>
             </div>
             <div class="card-body">
                 <dl class="row ficha mb-0">

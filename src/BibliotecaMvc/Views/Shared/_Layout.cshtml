@@ -82,7 +82,7 @@
 
     @if (User.IsInRole("Admin"))
     {
-        @* Modal de confirmación de borrado (lo reutilizan Libros y Autores) *@
+        @* Modal de confirmación de borrado individual (ficha del libro) *@
         <div class="modal fade" id="confirmDeleteModal" tabindex="-1" aria-labelledby="confirmDeleteLabel" aria-hidden="true">
             <div class="modal-dialog modal-dialog-centered">
                 <div class="modal-content biblio-modal">
@@ -94,7 +94,7 @@
                         @Html.AntiForgeryToken()
                         <div class="modal-body">
                             <p class="mb-2">¿Seguro que deseas eliminar <strong id="confirmDeleteName"></strong>?</p>
-                            <p class="small text-muted mb-0"><i class="bi bi-info-circle me-1"></i>Se archivará (borrado lógico): dejará de mostrarse, pero se conserva en la base de datos y podrás restaurarlo desde la Papelera.</p>
+                            <p class="small text-muted mb-0"><i class="bi bi-info-circle me-1"></i>Si está Activo pasará a Inactivo; si ya está Inactivo se enviará a la Papelera, desde donde podrás restaurarlo.</p>
                         </div>
                         <div class="modal-footer">
                             <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button>
@@ -117,7 +117,7 @@
             bootstrap.Toast.getOrCreateInstance(el).show();
         });
 
-        // Toast desde JavaScript: showToast('success' | 'danger' | 'warning', 'mensaje')
+        // Toast
         window.showToast = function (tipo, mensaje) {
             var cont = document.getElementById('toastContainer');
             Array.from(cont.querySelectorAll('.toast-body')).forEach(function (b) {

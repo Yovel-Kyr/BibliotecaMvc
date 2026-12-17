@@ -1,6 +1,7 @@
 using BibliotecaMvc.Data;
 using BibliotecaMvc.Models;
 using BibliotecaMvc.Disponibilidad;
+using BibliotecaMvc.ViewModels;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -22,17 +23,20 @@ public class AutoresController : Controller
     [HttpGet("crear")]
     public IActionResult Create() => View(new Autor());
 
+    
     [HttpPost("crear")]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Create([Bind("Nombre,Nacionalidad,FechaNacimiento")] Autor autor)
     {
         if (!ModelState.IsValid) return View(autor);
+        autor.Estado = EstadoRegistro.Activo;
         _db.Autores.Add(autor);
         await _db.SaveChangesAsync();
         TempData["Success"] = $"Autor «{autor.Nombre}» creado.";
         return RedirectToAction(nameof(Index));
     }
 
+    
     [HttpGet("{id:int}/editar")]
     public async Task<IActionResult> Edit(int id)
     {
@@ -42,9 +46,13 @@ public class AutoresController : Controller
 
     [HttpPost("{id:int}/editar")]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Edit(int id, [Bind("Id,Nombre,Nacionalidad,FechaNacimiento")] Autor autor)
+    public async Task<IActionResult> Edit(int id, [Bind("Id,Nombre,Nacionalidad,FechaNacimiento,Estado")] Autor autor)
     {
         if (id != autor.Id) return BadRequest();
+
+        if (!autor.Estado.EsEditable())
+            ModelState.AddModelError(nameof(Autor.Estado), "El estado solo puede ser Activo o Inactivo.");
+
         if (!ModelState.IsValid) return View(autor);
 
         var existente = await _db.Autores.FirstOrDefaultAsync(a => a.Id == id);
@@ -53,35 +61,55 @@ public class AutoresController : Controller
         existente.Nombre = autor.Nombre;
         existente.Nacionalidad = autor.Nacionalidad;
         existente.FechaNacimiento = autor.FechaNacimiento;
+        existente.Estado = autor.Estado;
         await _db.SaveChangesAsync();
 
         TempData["Success"] = "Autor actualizado.";
         return RedirectToAction(nameof(Index));
     }
 
-    [HttpGet("{id:int}/eliminar")]
-    public async Task<IActionResult> Delete(int id)
-    {
-        var autor = await _db.Autores.AsNoTracking().Include(a => a.Libros).FirstOrDefaultAsync(a => a.Id == id);
-        return autor is null ? NotFound() : View(autor);
-    }
-
-    [HttpPost("{id:int}/eliminar")]
+    
+    [HttpPost("eliminar-seleccionados")]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> DeleteConfirmed(int id)
+    public async Task<IActionResult> DeleteSelected(EliminarSeleccionadosInput input)
     {
-        var autor = await _db.Autores.FirstOrDefaultAsync(a => a.Id == id);
-        if (autor is null) return NotFound();
-
-        if (await _db.Libros.AnyAsync(l => l.AutorId == id))
+        var ids = input.Ids.Distinct().ToList();
+        if (ids.Count == 0)
         {
-            TempData["Error"] = "No se puede eliminar un autor que tiene libros asociados. Elimina o reasigna sus libros primero.";
+            TempData["Warning"] = "Selecciona al menos un autor.";
             return RedirectToAction(nameof(Index));
         }
 
-        _db.Autores.Remove(autor);
+        var autores = await _db.Autores.Include(a => a.Libros).Where(a => ids.Contains(a.Id)).ToListAsync();
+
+        int inactivados = 0, eliminados = 0, omitidos = 0;
+        foreach (var autor in autores)
+        {
+            if (autor.Estado == EstadoRegistro.Activo)
+            {
+                autor.Estado = EstadoRegistro.Inactivo;
+                inactivados++;
+            }
+            else if (autor.Libros.Count > 0)
+            {
+                omitidos++;
+            }
+            else
+            {
+                _db.Autores.Remove(autor);
+                eliminados++;
+            }
+        }
+
         await _db.SaveChangesAsync();
-        TempData["Success"] = $"Autor «{autor.Nombre}» eliminado (archivado). Puedes restaurarlo desde la Papelera.";
+
+        var resumen = new ResumenEliminacion(inactivados, eliminados, ids.Count - autores.Count, omitidos);
+        if (resumen.MensajeExito() is { } ok) TempData["Success"] = ok;
+        if (omitidos > 0)
+            TempData["Warning"] = $"{omitidos} autor(es) omitido(s): tienen libros asociados. Elimina o reasigna sus libros primero.";
+        if (!resumen.HayCambios && omitidos == 0)
+            TempData["Warning"] = "No se encontraron los autores seleccionados.";
+
         return RedirectToAction(nameof(Index));
     }
 }

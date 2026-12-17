@@ -21,6 +21,7 @@
             <option value="">-- Seleccione un autor --</option>
         </select>
         <span asp-validation-for="AutorId" class="text-danger"></span>
+        <div class="pw-hint">Solo se pueden asociar autores activos.</div>
     </div>
     <div class="col-md-6">
         <label asp-for="AnioPublicacion" class="form-label required"></label>
@@ -41,4 +42,12 @@
         <input asp-for="Stock" class="form-control" inputmode="numeric" placeholder="0" />
         <span asp-validation-for="Stock" class="text-danger"></span>
     </div>
+    @if (Model.Id != 0 && User.IsInRole("Admin"))
+    {
+        <div class="col-md-6">
+            <label asp-for="Estado" class="form-label"></label>
+            <select asp-for="Estado" asp-items="@(new SelectList(new[] { EstadoRegistro.Activo, EstadoRegistro.Inactivo }, Model.Estado))" class="form-select"></select>
+            <span asp-validation-for="Estado" class="text-danger"></span>
+        </div>
+    }
 </div>

@@ -1,3 +1,4 @@
+using System.Globalization;
 using BibliotecaMvc.Data;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.Memory;
@@ -10,12 +11,22 @@ public record ConfiguracionModulo(
 
 public record EstadoModulo(ConfiguracionModulo Config, TimeOnly HoraActual, bool Disponible, string ZonaHoraria);
 
+public record BloqueoHorario(
+    string Clave, string Modulo, string HoraActual, string HoraInicio, string HoraFin, string ZonaHoraria)
+{
+    public string Mensaje =>
+        $"{Modulo} está temporalmente no disponible. Horario de atención: {HoraInicio} a {HoraFin}.";
+}
+
 public interface IDisponibilidadService
 {
     Task<string> ObtenerZonaAsync(CancellationToken ct = default);
     Task<bool> ActualizarZonaAsync(string zona, string? usuario, CancellationToken ct = default);
     Task<IReadOnlyList<EstadoModulo>> ListarAsync(CancellationToken ct = default);
     Task<EstadoModulo?> EvaluarAsync(string clave, CancellationToken ct = default);
+
+    Task<BloqueoHorario?> ObtenerBloqueoAsync(string clave, CancellationToken ct = default);
+
     Task<EstadoModulo?> ActualizarAsync(int id, TimeOnly inicio, TimeOnly fin, bool activa,
         string? usuario, CancellationToken ct = default);
 }
@@ -78,6 +89,15 @@ public class DisponibilidadService : IDisponibilidadService
         return datos.Modulos.TryGetValue(clave, out var c) ? Estado(c, datos.Zona) : null;
     }
 
+    public async Task<BloqueoHorario?> ObtenerBloqueoAsync(string clave, CancellationToken ct = default)
+    {
+        var estado = await EvaluarAsync(clave, ct);
+        if (estado is null || estado.Disponible) return null;
+
+        return new BloqueoHorario(clave, estado.Config.Nombre, Hora(estado.HoraActual),
+            Hora(estado.Config.HoraInicio), Hora(estado.Config.HoraFin), estado.ZonaHoraria);
+    }
+
     public async Task<EstadoModulo?> ActualizarAsync(int id, TimeOnly inicio, TimeOnly fin, bool activa,
         string? usuario, CancellationToken ct = default)
     {
@@ -103,6 +123,8 @@ public class DisponibilidadService : IDisponibilidadService
         }
         finally { _candado.Release(); }
     }
+
+    private static string Hora(TimeOnly t) => t.ToString("HH:mm", CultureInfo.InvariantCulture);
 
     private EstadoModulo Estado(ConfiguracionModulo c, TimeZoneInfo zona)
     {

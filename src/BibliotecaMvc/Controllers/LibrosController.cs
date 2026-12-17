@@ -1,3 +1,4 @@
+using BibliotecaMvc.Models;
 using BibliotecaMvc.Services;
 using BibliotecaMvc.ViewModels;
 using BibliotecaMvc.Disponibilidad;
@@ -16,6 +17,11 @@ public class LibrosController : Controller
 
     public LibrosController(ILibroService service) => _service = service;
 
+    private bool EsAdmin => User.IsInRole("Admin");
+
+    // El público solo ve libros Activos; el Admin ve también los Inactivos.
+    private bool Visible(Libro? libro) => libro is not null && (EsAdmin || libro.Estado == EstadoRegistro.Activo);
+
     // GET
     [AllowAnonymous]
     [HttpGet("")]
@@ -23,14 +29,14 @@ public class LibrosController : Controller
         [FromQuery] string? q, [FromQuery] int? autorId,
         [FromQuery] string? orden, [FromQuery] int pagina = 1)
     {
-        var resultado = await _service.ListAsync(new LibroQuery(q, autorId, orden, pagina, PageSize));
+        var resultado = await _service.ListAsync(new LibroQuery(q, autorId, orden, pagina, PageSize, SoloActivos: !EsAdmin));
         return View(new LibroIndexViewModel
         {
             Resultado = resultado,
             Q = q,
             AutorId = autorId,
             Orden = orden,
-            Autores = await _service.AutoresSelectListAsync(autorId)
+            Autores = await _service.AutoresSelectListAsync(autorId, soloActivos: !EsAdmin)
         });
     }
 
@@ -40,7 +46,7 @@ public class LibrosController : Controller
     public async Task<IActionResult> Details(int id)
     {
         var libro = await _service.GetAsync(id);
-        return libro is null ? NotFound() : View(libro);
+        return Visible(libro) ? View(libro) : NotFound();
     }
 
     // GET
@@ -72,17 +78,18 @@ public class LibrosController : Controller
     public async Task<IActionResult> Edit(int id)
     {
         var libro = await _service.GetAsync(id);
-        if (libro is null) return NotFound();
+        if (!Visible(libro)) return NotFound();
 
         return View(new LibroFormViewModel
         {
-            Id = libro.Id,
+            Id = libro!.Id,
             Titulo = libro.Titulo,
             Isbn = libro.Isbn,
             AnioPublicacion = libro.AnioPublicacion,
             Precio = libro.Precio,
             Stock = libro.Stock,
             AutorId = libro.AutorId,
+            Estado = libro.Estado,
             Autores = await _service.AutoresSelectListAsync(libro.AutorId)
         });
     }
@@ -93,6 +100,11 @@ public class LibrosController : Controller
     public async Task<IActionResult> Edit(int id, LibroFormViewModel vm)
     {
         if (id != vm.Id) return BadRequest(); // 400: la ruta y el body no coinciden
+
+        if (!Visible(await _service.GetAsync(id))) return NotFound();
+
+        // Solo el Admin puede cambiar entre Activo e Inactivo.
+        if (!EsAdmin) vm.Estado = null;
 
         foreach (var (campo, mensaje) in await _service.ValidateBusinessRulesAsync(vm, id))
             ModelState.AddModelError(campo, mensaje);
@@ -124,8 +136,30 @@ public class LibrosController : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> DeleteConfirmed(int id)
     {
-        if (!await _service.DeleteAsync(id)) return NotFound();
-        TempData["Success"] = "Libro eliminado (archivado). Puedes restaurarlo desde la Papelera.";
+        var r = await _service.DeleteManyAsync(new[] { id });
+        if (r.NoEncontrados > 0) return NotFound();
+
+        TempData["Success"] = r.Eliminados > 0
+            ? "Libro enviado a la Papelera. Puedes restaurarlo desde allí."
+            : "Libro marcado como Inactivo. Elimínalo de nuevo para enviarlo a la Papelera.";
+        return RedirectToAction(nameof(Index));
+    }
+
+    // POST
+    [Authorize(Roles = "Admin")]
+    [HttpPost("eliminar-seleccionados")]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> DeleteSelected(EliminarSeleccionadosInput input)
+    {
+        if (input.Ids.Count == 0)
+        {
+            TempData["Warning"] = "Selecciona al menos un libro.";
+            return RedirectToAction(nameof(Index));
+        }
+
+        var resumen = await _service.DeleteManyAsync(input.Ids);
+        if (resumen.MensajeExito() is { } ok) TempData["Success"] = ok;
+        else TempData["Warning"] = "No se encontraron los libros seleccionados.";
         return RedirectToAction(nameof(Index));
     }
 }

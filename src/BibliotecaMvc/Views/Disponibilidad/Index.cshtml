@@ -6,10 +6,22 @@
 </div>
 <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-3">
     <p class="text-muted mb-0">Elige una sección y define cuándo se puede usar cada acción.</p>
-    <div class="input-group w-auto">
-        <label class="input-group-text" for="zona"><i class="bi bi-globe-americas me-1"></i>Zona horaria</label>
-        <select id="zona" class="form-select" disabled></select>
-        <button type="button" id="guardarZona" class="btn btn-primary" disabled aria-label="Guardar zona horaria" title="Guardar zona horaria"><i class="bi bi-save"></i></button>
+    <div class="d-flex flex-wrap gap-2">
+        <div class="input-group w-auto">
+            <label class="input-group-text" for="filtroEstado"><i class="bi bi-funnel me-1"></i>Estado</label>
+            <select id="filtroEstado" class="form-select">
+                <option value="">Todos</option>
+                <option value="disponible">Disponible</option>
+                <option value="fuera">Fuera de horario</option>
+                <option value="limitado">Con horario limitado</option>
+                <option value="libre">Sin límite de horario</option>
+            </select>
+        </div>
+        <div class="input-group w-auto">
+            <label class="input-group-text" for="zona"><i class="bi bi-globe-americas me-1"></i>Zona horaria</label>
+            <select id="zona" class="form-select" disabled></select>
+            <button type="button" id="guardarZona" class="btn btn-primary" disabled aria-label="Guardar zona horaria" title="Guardar zona horaria"><i class="bi bi-save"></i></button>
+        </div>
     </div>
 </div>
 

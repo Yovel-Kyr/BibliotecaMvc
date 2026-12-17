@@ -7,7 +7,7 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace BibliotecaMvc.Controllers;
 
-public record LibroDto(int Id, string Titulo, string Isbn, int AnioPublicacion, decimal Precio, int Stock, int AutorId, string Autor);
+public record LibroDto(int Id, string Titulo, string Isbn, int AnioPublicacion, decimal Precio, int Stock, int AutorId, string Autor, EstadoRegistro Estado);
 
 [ApiController]
 [Route("api/libros")]
@@ -18,16 +18,18 @@ public class LibrosApiController : ControllerBase
     private readonly ILibroService _service;
     public LibrosApiController(ILibroService service) => _service = service;
 
-    private static LibroDto ToDto(Libro l) =>
-        new(l.Id, l.Titulo, l.Isbn, l.AnioPublicacion, l.Precio, l.Stock, l.AutorId, l.Autor?.Nombre ?? "");
+    private bool EsAdmin => User.IsInRole("Admin");
 
-    // GET 
+    private static LibroDto ToDto(Libro l) =>
+        new(l.Id, l.Titulo, l.Isbn, l.AnioPublicacion, l.Precio, l.Stock, l.AutorId, l.Autor?.Nombre ?? "", l.Estado);
+
+    // GET
     [AllowAnonymous]
     [HttpGet]
     public async Task<ActionResult<object>> List([FromQuery] string? q, [FromQuery] int? autorId,
         [FromQuery] string? orden, [FromQuery] int pagina = 1, [FromQuery] int tamano = 10)
     {
-        var r = await _service.ListAsync(new LibroQuery(q, autorId, orden, pagina, tamano));
+        var r = await _service.ListAsync(new LibroQuery(q, autorId, orden, pagina, tamano, SoloActivos: !EsAdmin));
         return Ok(new { r.PageIndex, r.TotalPages, r.TotalCount, items = r.Items.Select(ToDto) });
     }
 
@@ -37,7 +39,7 @@ public class LibrosApiController : ControllerBase
     public async Task<ActionResult<LibroDto>> Get(int id)
     {
         var libro = await _service.GetAsync(id);
-        return libro is null ? NotFound() : Ok(ToDto(libro));
+        return libro is null || (!EsAdmin && libro.Estado != EstadoRegistro.Activo) ? NotFound() : Ok(ToDto(libro));
     }
 
     // POST
@@ -60,6 +62,13 @@ public class LibrosApiController : ControllerBase
     [HttpPut("{id:int}")]
     public async Task<IActionResult> Update(int id, LibroInput input)
     {
+        if (!EsAdmin)
+        {
+            input.Estado = null;
+            var actual = await _service.GetAsync(id);
+            if (actual is null || actual.Estado != EstadoRegistro.Activo) return NotFound();
+        }
+
         var errors = await _service.ValidateBusinessRulesAsync(input, id);
         if (errors.Count > 0)
         {

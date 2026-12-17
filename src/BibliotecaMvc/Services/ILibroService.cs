@@ -4,9 +4,9 @@ using Microsoft.AspNetCore.Mvc.Rendering;
 
 namespace BibliotecaMvc.Services;
 
-public enum RestoreResult { Ok, NoEncontrado, IsbnDuplicado, AutorEliminado }
+public enum RestoreResult { Ok, NoEncontrado, IsbnDuplicado, AutorEliminado, AutorInactivo }
 
-public record LibroQuery(string? Search, int? AutorId, string? Sort, int Page, int PageSize);
+public record LibroQuery(string? Search, int? AutorId, string? Sort, int Page, int PageSize, bool SoloActivos = false);
 
 public interface ILibroService
 {
@@ -14,7 +14,9 @@ public interface ILibroService
     Task<Libro?> GetAsync(int id);
     Task<Libro> CreateAsync(LibroInput input);
     Task<bool> UpdateAsync(int id, LibroInput input);
+
     Task<bool> DeleteAsync(int id);
+    Task<ResumenEliminacion> DeleteManyAsync(IEnumerable<int> ids);
 
     Task<List<Libro>> ListDeletedAsync();
 
@@ -22,5 +24,5 @@ public interface ILibroService
 
     Task<Dictionary<string, string>> ValidateBusinessRulesAsync(LibroInput input, int? excludeId);
 
-    Task<SelectList> AutoresSelectListAsync(int? selectedId = null);
+    Task<SelectList> AutoresSelectListAsync(int? selectedId = null, bool soloActivos = true);
 }

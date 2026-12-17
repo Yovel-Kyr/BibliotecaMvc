@@ -15,6 +15,9 @@ public class LibroService : ILibroService
     {
         IQueryable<Libro> query = _db.Libros.AsNoTracking().Include(l => l.Autor);
 
+        if (q.SoloActivos)
+            query = query.Where(l => l.Estado == EstadoRegistro.Activo);
+
         if (!string.IsNullOrWhiteSpace(q.Search))
         {
             var term = q.Search.Trim().ToLower();
@@ -44,7 +47,7 @@ public class LibroService : ILibroService
 
     public async Task<Libro> CreateAsync(LibroInput input)
     {
-        var libro = new Libro();
+        var libro = new Libro { Estado = EstadoRegistro.Activo };
         Map(input, libro);
         _db.Libros.Add(libro);
         await _db.SaveChangesAsync();
@@ -56,37 +59,57 @@ public class LibroService : ILibroService
         var libro = await _db.Libros.FirstOrDefaultAsync(l => l.Id == id);
         if (libro is null) return false;
         Map(input, libro);
+        if (input.Estado is { } estado && estado.EsEditable()) libro.Estado = estado;
         await _db.SaveChangesAsync();
         return true;
     }
 
-    public async Task<bool> DeleteAsync(int id)
+    public async Task<bool> DeleteAsync(int id) =>
+        (await DeleteManyAsync(new[] { id })).NoEncontrados == 0;
+
+    public async Task<ResumenEliminacion> DeleteManyAsync(IEnumerable<int> ids)
     {
-        var libro = await _db.Libros.FirstOrDefaultAsync(l => l.Id == id);
-        if (libro is null) return false;
-        _db.Libros.Remove(libro);
+        var pedidos = ids.Distinct().ToList();
+        var libros = await _db.Libros.Where(l => pedidos.Contains(l.Id)).ToListAsync();
+
+        int inactivados = 0, eliminados = 0;
+        foreach (var libro in libros)
+        {
+            if (libro.Estado == EstadoRegistro.Activo)
+            {
+                libro.Estado = EstadoRegistro.Inactivo;
+                inactivados++;
+            }
+            else
+            {
+                _db.Libros.Remove(libro);
+                eliminados++;
+            }
+        }
+
         await _db.SaveChangesAsync();
-        return true;
+        return new ResumenEliminacion(inactivados, eliminados, pedidos.Count - libros.Count);
     }
 
     public Task<List<Libro>> ListDeletedAsync() =>
         _db.Libros.IgnoreQueryFilters().AsNoTracking()
-            .Include(l => l.Autor)               
-            .Where(l => l.Eliminado)
+            .Include(l => l.Autor)
+            .Where(l => l.Estado == EstadoRegistro.Eliminado)
             .OrderByDescending(l => l.EliminadoEn)
             .ToListAsync();
 
     public async Task<RestoreResult> RestoreAsync(int id)
     {
         var libro = await _db.Libros.IgnoreQueryFilters().Include(l => l.Autor)
-            .FirstOrDefaultAsync(l => l.Id == id && l.Eliminado);
+            .FirstOrDefaultAsync(l => l.Id == id && l.Estado == EstadoRegistro.Eliminado);
         if (libro is null) return RestoreResult.NoEncontrado;
 
-        if (libro.Autor.Eliminado) return RestoreResult.AutorEliminado;
+        if (libro.Autor.Estado == EstadoRegistro.Eliminado) return RestoreResult.AutorEliminado;
+        if (libro.Autor.Estado != EstadoRegistro.Activo) return RestoreResult.AutorInactivo;
 
         if (await _db.Libros.AnyAsync(l => l.Isbn == libro.Isbn)) return RestoreResult.IsbnDuplicado;
 
-        libro.Eliminado = false;
+        libro.Estado = EstadoRegistro.Activo;
         libro.EliminadoEn = null;
         await _db.SaveChangesAsync();
         return RestoreResult.Ok;
@@ -99,16 +122,48 @@ public class LibroService : ILibroService
         if (await _db.Libros.AnyAsync(l => l.Isbn == input.Isbn && l.Id != excludeId))
             errors[nameof(LibroInput.Isbn)] = "Ya existe un libro con ese ISBN.";
 
-        if (input.AutorId is null || !await _db.Autores.AnyAsync(a => a.Id == input.AutorId))
+        if (input.Estado is { } estado && !estado.EsEditable())
+            errors[nameof(LibroInput.Estado)] = "El estado solo puede ser Activo o Inactivo.";
+
+        if (input.AutorId is null)
+        {
             errors[nameof(LibroInput.AutorId)] = "El autor seleccionado no existe.";
+        }
+        else
+        {
+            var estadoAutor = await _db.Autores.AsNoTracking()
+                .Where(a => a.Id == input.AutorId)
+                .Select(a => (EstadoRegistro?)a.Estado)
+                .FirstOrDefaultAsync();
+
+            if (estadoAutor is null)
+            {
+                errors[nameof(LibroInput.AutorId)] = "El autor seleccionado no existe.";
+            }
+            else if (estadoAutor != EstadoRegistro.Activo)
+            {
+                var conservaAutor = excludeId.HasValue &&
+                    await _db.Libros.AnyAsync(l => l.Id == excludeId && l.AutorId == input.AutorId);
+                if (!conservaAutor)
+                    errors[nameof(LibroInput.AutorId)] = "Solo se pueden asociar libros a autores activos.";
+            }
+        }
 
         return errors;
     }
 
-    public async Task<SelectList> AutoresSelectListAsync(int? selectedId = null)
+    public async Task<SelectList> AutoresSelectListAsync(int? selectedId = null, bool soloActivos = true)
     {
-        var autores = await _db.Autores.AsNoTracking().OrderBy(a => a.Nombre).ToListAsync();
-        return new SelectList(autores, nameof(Autor.Id), nameof(Autor.Nombre), selectedId);
+        var autores = await _db.Autores.AsNoTracking()
+            .Where(a => !soloActivos || a.Estado == EstadoRegistro.Activo || a.Id == selectedId)
+            .OrderBy(a => a.Nombre)
+            .Select(a => new
+            {
+                a.Id,
+                Nombre = a.Estado == EstadoRegistro.Activo ? a.Nombre : a.Nombre + " (inactivo)"
+            })
+            .ToListAsync();
+        return new SelectList(autores, "Id", "Nombre", selectedId);
     }
 
     private static void Map(LibroInput input, Libro libro)

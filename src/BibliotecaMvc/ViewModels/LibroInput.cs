@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using BibliotecaMvc.Models;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Microsoft.AspNetCore.Mvc.ModelBinding.Validation;
 using Microsoft.AspNetCore.Mvc.Rendering;
@@ -33,6 +34,9 @@ public class LibroInput
     [Required(ErrorMessage = "Seleccione un autor.")]
     [Display(Name = "Autor")]
     public int? AutorId { get; set; }
+
+    [Display(Name = "Estado")]
+    public EstadoRegistro? Estado { get; set; }
 }
 
 public class LibroFormViewModel : LibroInput

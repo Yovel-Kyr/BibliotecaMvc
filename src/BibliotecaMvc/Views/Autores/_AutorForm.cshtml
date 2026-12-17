@@ -23,4 +23,12 @@
         <input asp-for="FechaNacimiento" type="date" class="form-control" min="1000-01-01" max="@hoy" />
         <span asp-validation-for="FechaNacimiento" class="text-danger"></span>
     </div>
+    @if (Model.Id != 0)
+    {
+        <div class="col-md-3">
+            <label asp-for="Estado" class="form-label required"></label>
+            <select asp-for="Estado" asp-items="@(new SelectList(new[] { EstadoRegistro.Activo, EstadoRegistro.Inactivo }, Model.Estado))" class="form-select"></select>
+            <span asp-validation-for="Estado" class="text-danger"></span>
+        </div>
+    }
 </div>

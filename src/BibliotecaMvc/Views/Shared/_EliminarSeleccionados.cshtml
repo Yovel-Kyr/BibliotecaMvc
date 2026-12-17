@@ -1,0 +1,88 @@
+@* Barra de selección + modal de confirmación + JS. Requiere en la página:
+- <form id="formSeleccion" asp-action="DeleteSelected" method="post"></form>
+- <input type="checkbox" id="chkTodos"> en la cabecera
+- <input type="checkbox" name="ids" form="formSeleccion" class="chk-fila" data-estado="Activo|Inactivo" data-omitir="0|1"> por fila *@
+
+<div class="d-flex justify-content-between align-items-center mb-2">
+    <span class="small text-muted"><span id="contadorSel">0</span> seleccionado(s)</span>
+    <button type="button" id="btnEliminarSel" class="btn btn-sm btn-outline-danger" disabled
+            data-bs-toggle="modal" data-bs-target="#confirmBulkModal">
+        <i class="bi bi-trash3 me-1"></i>Eliminar seleccionados
+    </button>
+</div>
+
+<div class="modal fade" id="confirmBulkModal" tabindex="-1" aria-labelledby="confirmBulkLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content biblio-modal">
+            <div class="modal-header">
+                <h5 class="modal-title" id="confirmBulkLabel">
+                    <i class="bi bi-exclamation-triangle-fill me-2 text-warning"></i>Confirmar acción
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+            </div>
+            <div class="modal-body">
+                <ul class="list-unstyled mb-0 d-flex flex-column gap-2">
+                    <li id="bulkActivos" class="d-none">
+                        <i class="bi bi-pause-circle text-secondary me-1"></i>
+                        <strong id="nActivos">0</strong> seleccionado(s) pasarán a <span class="badge text-bg-secondary">Inactivo</span>. Seguirán aquí disponibles para editar o reactivar.
+                    </li>
+                    <li id="bulkInactivos" class="d-none">
+                        <i class="bi bi-trash3 text-danger me-1"></i>
+                        <strong id="nInactivos">0</strong> ya inactivo(s) se enviarán a la <strong>Papelera</strong> y dejarán de mostrarse en la tabla.
+                    </li>
+                    <li id="bulkOmitidos" class="d-none text-muted">
+                        <i class="bi bi-info-circle me-1"></i>
+                        <strong id="nOmitidos">0</strong> no se procesarán porque tienen libros asociados.
+                    </li>
+                </ul>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button>
+                <button type="submit" id="btnConfirmarBulk" form="formSeleccion" class="btn btn-danger">
+                    <i class="bi bi-trash3 me-1"></i>Confirmar
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        var todos = document.getElementById('chkTodos');
+        var filas = Array.from(document.querySelectorAll('.chk-fila'));
+        var boton = document.getElementById('btnEliminarSel');
+        var btnConfirmar = document.getElementById('btnConfirmarBulk');
+        var contador = document.getElementById('contadorSel');
+
+        function mostrar(idItem, idNum, n) {
+            document.getElementById(idNum).textContent = n;
+            document.getElementById(idItem).classList.toggle('d-none', n === 0);
+        }
+
+        function actualizar() {
+            var sel = filas.filter(function (c) { return c.checked; });
+            var activos = sel.filter(function (c) { return c.dataset.estado === 'Activo'; }).length;
+            var omitidos = sel.filter(function (c) { return c.dataset.estado !== 'Activo' && c.dataset.omitir === '1'; }).length;
+            var inactivos = sel.length - activos - omitidos;
+
+            contador.textContent = sel.length;
+            boton.disabled = sel.length === 0;
+            if (btnConfirmar) btnConfirmar.disabled = (activos + inactivos) === 0;
+
+            if (todos) {
+                todos.checked = sel.length > 0 && sel.length === filas.length;
+                todos.indeterminate = sel.length > 0 && sel.length < filas.length;
+            }
+            mostrar('bulkActivos', 'nActivos', activos);
+            mostrar('bulkInactivos', 'nInactivos', inactivos);
+            mostrar('bulkOmitidos', 'nOmitidos', omitidos);
+        }
+
+        if (todos) todos.addEventListener('change', function () {
+            filas.forEach(function (c) { c.checked = todos.checked; });
+            actualizar();
+        });
+        filas.forEach(function (c) { c.addEventListener('change', actualizar); });
+        actualizar();
+    });
+</script>

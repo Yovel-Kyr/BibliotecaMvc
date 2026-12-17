@@ -26,6 +26,7 @@ public class Autor : ISoftDelete
 
     public ICollection<Libro> Libros { get; set; } = new List<Libro>();
 
-    public bool Eliminado { get; set; }
+    [Display(Name = "Estado")]
+    public EstadoRegistro Estado { get; set; } = EstadoRegistro.Activo;
     public DateTime? EliminadoEn { get; set; }
 }

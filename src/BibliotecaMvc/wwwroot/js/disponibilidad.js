@@ -2,9 +2,10 @@
     var pestanas = document.getElementById('secciones');
     var paneles = document.getElementById('paneles');
     var reloj = document.getElementById('reloj');
+    var filtro = document.getElementById('filtroEstado');
     var tarjetas = new Map();
     var secciones = new Map();
-    var version = 0;           
+    var version = 0;
     var iconos = { Ver: 'eye', Crear: 'plus-lg', Editar: 'pencil-square', Eliminar: 'trash3', Restaurar: 'arrow-counterclockwise' };
 
     function el(tag, clase, texto) {
@@ -33,10 +34,11 @@
         panel.id = id;
         panel.setAttribute('role', 'tabpanel');
         var rejilla = el('div', 'row g-3');
-        panel.appendChild(rejilla);
+        var vacio = el('p', 'text-muted text-center mt-3 mb-0 d-none', 'Ninguna acción coincide con el filtro.');
+        panel.append(rejilla, vacio);
         paneles.appendChild(panel);
 
-        var s = { rejilla: rejilla, cerradas: cerradas };
+        var s = { rejilla: rejilla, cerradas: cerradas, vacio: vacio };
         secciones.set(nombre, s);
         return s;
     }
@@ -107,10 +109,11 @@
 
     function pintar(m, f) {
         f.cerrada = !m.disponible;
+        f.limitada = m.restriccionActiva;
         f.estado.className = 'badge ' + (m.disponible ? 'badge-estado-activo' : 'badge-estado-eliminado');
         f.estado.textContent = !m.disponible ? 'Fuera de horario'
             : m.restriccionActiva ? 'Disponible' : 'Disponible (sin horario)';
-        if (!f.sucia) { // no pisar lo que el usuario está editando
+        if (!f.sucia) {
             f.inicio.value = m.horaInicio;
             f.fin.value = m.horaFin;
             f.activa.checked = m.restriccionActiva;
@@ -119,7 +122,6 @@
         reloj.textContent = 'Hora del servidor: ' + m.horaActual + ' (' + m.zonaHoraria + ')';
     }
 
-   
     function contarCerradas() {
         secciones.forEach(function (s) {
             var total = Array.from(tarjetas.values()).filter(function (f) {
@@ -130,6 +132,30 @@
             s.cerradas.classList.toggle('d-none', !total);
         });
     }
+
+    // ---- Filtro por estado ----
+    function coincide(f, valor) {
+        switch (valor) {
+            case 'disponible': return !f.cerrada;
+            case 'fuera': return !!f.cerrada;
+            case 'limitado': return !!f.limitada;
+            case 'libre': return !f.limitada;
+            default: return true;
+        }
+    }
+
+    function aplicarFiltro() {
+        var valor = filtro ? filtro.value : '';
+        tarjetas.forEach(function (f) { f.col.classList.toggle('d-none', !coincide(f, valor)); });
+        secciones.forEach(function (s) {
+            var visibles = Array.from(tarjetas.values()).filter(function (f) {
+                return s.rejilla.contains(f.col) && !f.col.classList.contains('d-none');
+            }).length;
+            s.vacio.classList.toggle('d-none', visibles > 0);
+        });
+    }
+
+    if (filtro) filtro.addEventListener('change', aplicarFiltro);
 
     async function cargar() {
         var v = version;
@@ -147,6 +173,7 @@
                 pintar(m, tarjetas.get(m.id));
             });
             contarCerradas();
+            aplicarFiltro();
         } catch (e) {
             showToast('danger', e.message);
         }
@@ -173,6 +200,7 @@
             f.sucia = false;
             pintar(m, f);
             contarCerradas();
+            aplicarFiltro();
             showToast('success', 'Horario de ' + m.nombre + ' guardado.');
         } catch (e) {
             showToast('danger', e.message);

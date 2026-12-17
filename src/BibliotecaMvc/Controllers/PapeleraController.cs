@@ -1,4 +1,5 @@
 using BibliotecaMvc.Data;
+using BibliotecaMvc.Models;
 using BibliotecaMvc.Services;
 using BibliotecaMvc.ViewModels;
 using BibliotecaMvc.Disponibilidad;
@@ -27,7 +28,7 @@ public class PapeleraController : Controller
         {
             Libros = await _libros.ListDeletedAsync(),
             Autores = await _db.Autores.IgnoreQueryFilters().AsNoTracking()
-                .Where(a => a.Eliminado)
+                .Where(a => a.Estado == EstadoRegistro.Eliminado)
                 .OrderByDescending(a => a.EliminadoEn)
                 .ToListAsync(),
             Tab = tab == "autores" ? "autores" : "libros"
@@ -50,8 +51,11 @@ public class PapeleraController : Controller
             case RestoreResult.AutorEliminado:
                 TempData["Error"] = "No se puede restaurar: el autor de este libro está eliminado. Restaura primero al autor (pestaña Autores).";
                 break;
+            case RestoreResult.AutorInactivo:
+                TempData["Error"] = "No se puede restaurar: el autor de este libro está inactivo. Actívalo primero desde Autores → Editar.";
+                break;
             default:
-                TempData["Success"] = "Libro restaurado. Ya vuelve a aparecer en el catálogo.";
+                TempData["Success"] = "Libro restaurado como Activo. Ya vuelve a aparecer en el catálogo.";
                 break;
         }
         return RedirectToAction(nameof(Index), new { tab = "libros" });
@@ -62,14 +66,55 @@ public class PapeleraController : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> RestoreAutor(int id)
     {
-        var autor = await _db.Autores.IgnoreQueryFilters().FirstOrDefaultAsync(a => a.Id == id && a.Eliminado);
+        var autor = await _db.Autores.IgnoreQueryFilters()
+            .FirstOrDefaultAsync(a => a.Id == id && a.Estado == EstadoRegistro.Eliminado);
         if (autor is null) return NotFound();
 
-        autor.Eliminado = false;
+        autor.Estado = EstadoRegistro.Activo;
         autor.EliminadoEn = null;
         await _db.SaveChangesAsync();
 
-        TempData["Success"] = $"Autor «{autor.Nombre}» restaurado.";
+        TempData["Success"] = $"Autor «{autor.Nombre}» restaurado como Activo.";
         return RedirectToAction(nameof(Index), new { tab = "autores" });
     }
+    
+    // POST
+    [HttpPost("libros/{id:int}/eliminar-permanente")]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> DeleteLibroPermanente(int id)
+    {
+        var libro = await _db.Libros.IgnoreQueryFilters()
+            .FirstOrDefaultAsync(l => l.Id == id && l.Estado == EstadoRegistro.Eliminado);
+        if (libro is null) return NotFound();
+
+    _db.Libros.Remove(libro);
+    await _db.SaveChangesAsync();
+
+    TempData["Success"] = $"Libro «{libro.Titulo}» eliminado permanentemente.";
+    return RedirectToAction(nameof(Index), new { tab = "libros" });
+    }
+
+    // POST
+    [HttpPost("autores/{id:int}/eliminar-permanente")]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> DeleteAutorPermanente(int id)
+    {
+        var autor = await _db.Autores.IgnoreQueryFilters()
+            .FirstOrDefaultAsync(a => a.Id == id && a.Estado == EstadoRegistro.Eliminado);
+        if (autor is null) return NotFound();
+
+    var tieneLibros = await _db.Libros.IgnoreQueryFilters().AnyAsync(l => l.AutorId == id);
+    if (tieneLibros)
+    {
+        TempData["Error"] = $"No se puede eliminar permanentemente a «{autor.Nombre}» porque tiene libros asociados (activos, inactivos o en papelera).";
+        return RedirectToAction(nameof(Index), new { tab = "autores" });
+    }
+
+    _db.Autores.Remove(autor);
+    await _db.SaveChangesAsync();
+
+    TempData["Success"] = $"Autor «{autor.Nombre}» eliminado permanentemente.";
+    return RedirectToAction(nameof(Index), new { tab = "autores" });
+    }
+    
 }

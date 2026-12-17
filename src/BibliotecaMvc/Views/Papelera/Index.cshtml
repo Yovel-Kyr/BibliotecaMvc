@@ -5,7 +5,7 @@
 }
 
 <h1 class="h3 page-title"><i class="bi bi-trash3"></i>Papelera</h1>
-<p class="text-muted">Registros eliminados. Al restaurarlos vuelven con todos sus datos.</p>
+<p class="text-muted">Registros eliminados. Al restaurarlos vuelven como Activos con todos sus datos.</p>
 
 <ul class="nav nav-tabs biblio-tabs mb-3" role="tablist">
     <li class="nav-item" role="presentation">
@@ -45,16 +45,25 @@
                                 </td>
                                 <td>
                                     @l.Autor.Nombre
-                                    @if (l.Autor.Eliminado) { <span class="badge badge-estado-eliminado ms-1">autor eliminado</span> }
+                                    @if (l.Autor.Estado == EstadoRegistro.Eliminado) { <span class="badge badge-estado-eliminado ms-1">autor eliminado</span> }
+                                    else if (l.Autor.Estado == EstadoRegistro.Inactivo) { <span class="badge text-bg-secondary ms-1">autor inactivo</span> }
                                 </td>
                                 <td><span class="badge badge-estado-eliminado">Eliminado</span></td>
                                 <td>
                                     <time class="local-dt" datetime="@l.EliminadoEn?.ToString("o")">@l.EliminadoEn?.ToString("dd/MM/yyyy HH:mm") UTC</time>
                                 </td>
                                 <td class="text-end">
-                                    <form asp-action="RestoreLibro" asp-route-id="@l.Id" method="post" class="d-inline">
-                                        <button type="submit" class="btn btn-sm btn-success"><i class="bi bi-arrow-counterclockwise me-1"></i>Restaurar</button>
-                                    </form>
+                                    <div class="d-inline-flex gap-1">
+                                        <form asp-action="RestoreLibro" asp-route-id="@l.Id" method="post" class="d-inline">
+                                            @Html.AntiForgeryToken()
+                                            <button type="submit" class="btn btn-sm btn-success"><i class="bi bi-arrow-counterclockwise me-1"></i>Restaurar</button>
+                                        </form>
+                                        <form asp-action="DeleteLibroPermanente" asp-route-id="@l.Id" method="post" class="d-inline js-delete-perm-form"
+                                              data-tipo="libro" data-nombre="@l.Titulo">
+                                            @Html.AntiForgeryToken()
+                                            <button type="button" class="btn btn-sm btn-danger js-open-delete-perm"><i class="bi bi-trash-fill me-1"></i>Eliminar definitivamente</button>
+                                        </form>
+                                    </div>
                                 </td>
                             </tr>
                         }
@@ -90,9 +99,17 @@
                                     <time class="local-dt" datetime="@a.EliminadoEn?.ToString("o")">@a.EliminadoEn?.ToString("dd/MM/yyyy HH:mm") UTC</time>
                                 </td>
                                 <td class="text-end">
-                                    <form asp-action="RestoreAutor" asp-route-id="@a.Id" method="post" class="d-inline">
-                                        <button type="submit" class="btn btn-sm btn-success"><i class="bi bi-arrow-counterclockwise me-1"></i>Restaurar</button>
-                                    </form>
+                                    <div class="d-inline-flex gap-1">
+                                        <form asp-action="RestoreAutor" asp-route-id="@a.Id" method="post" class="d-inline">
+                                            @Html.AntiForgeryToken()
+                                            <button type="submit" class="btn btn-sm btn-success"><i class="bi bi-arrow-counterclockwise me-1"></i>Restaurar</button>
+                                        </form>
+                                        <form asp-action="DeleteAutorPermanente" asp-route-id="@a.Id" method="post" class="d-inline js-delete-perm-form"
+                                              data-tipo="autor" data-nombre="@a.Nombre">
+                                            @Html.AntiForgeryToken()
+                                            <button type="button" class="btn btn-sm btn-danger js-open-delete-perm"><i class="bi bi-trash-fill me-1"></i>Eliminar definitivamente</button>
+                                        </form>
+                                    </div>
                                 </td>
                             </tr>
                         }
@@ -104,11 +121,63 @@
     </div>
 </div>
 
+<div class="modal fade" id="confirmDeletePermModal" tabindex="-1" aria-labelledby="confirmDeletePermLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content biblio-modal">
+            <div class="modal-header">
+                <h5 class="modal-title" id="confirmDeletePermLabel">
+                    <i class="bi bi-exclamation-triangle-fill me-2 text-warning"></i>Confirmar eliminación definitiva
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+            </div>
+            <div class="modal-body">
+                <p class="mb-2">Se borrará de forma permanente este <span id="permTipoLabel">registro</span>: <strong id="permNombreLabel"></strong>.</p>
+                <p class="mb-0 text-muted small">Esta acción no se puede deshacer y el registro no podrá recuperarse.</p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button>
+                <button type="button" id="btnConfirmDeletePerm" class="btn btn-danger">
+                    <i class="bi bi-trash-fill me-1"></i>Eliminar definitivamente
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
 @section Scripts {
     <script>
         document.querySelectorAll('time.local-dt').forEach(function (t) {
             var d = new Date(t.getAttribute('datetime'));
             if (!isNaN(d)) t.textContent = d.toLocaleString('es-EC', { dateStyle: 'short', timeStyle: 'short' });
+        });
+
+        document.addEventListener('DOMContentLoaded', function () {
+            var modalEl = document.getElementById('confirmDeletePermModal');
+            if (!modalEl || typeof bootstrap === 'undefined') return;
+
+            var modal = new bootstrap.Modal(modalEl);
+            var tipoLabel = document.getElementById('permTipoLabel');
+            var nombreLabel = document.getElementById('permNombreLabel');
+            var btnConfirm = document.getElementById('btnConfirmDeletePerm');
+            var formPendiente = null;
+
+            document.querySelectorAll('.js-open-delete-perm').forEach(function (btn) {
+                btn.addEventListener('click', function () {
+                    var form = btn.closest('form.js-delete-perm-form');
+                    if (!form) return;
+
+                    formPendiente = form;
+                    tipoLabel.textContent = form.dataset.tipo || 'registro';
+                    nombreLabel.textContent = form.dataset.nombre || '';
+                    modal.show();
+                });
+            });
+
+            btnConfirm.addEventListener('click', function () {
+                if (formPendiente) {
+                    formPendiente.submit();
+                }
+            });
         });
     </script>
 }

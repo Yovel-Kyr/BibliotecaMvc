@@ -8,7 +8,7 @@ namespace BibliotecaMvc.Controllers;
 
 [ApiController]
 [Route("api/disponibilidad")]
-[Authorize(Roles = "Admin")]
+[Authorize(Policy = "AdminApiOApp")]
 [SinRestriccionHoraria]
 public class DisponibilidadApiController : ControllerBase
 {
