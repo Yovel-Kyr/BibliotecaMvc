@@ -8,9 +8,9 @@ using Microsoft.EntityFrameworkCore;
 
 namespace BibliotecaMvc.Controllers;
 
+[Authorize(Policy = "AdminApiOApp")]
 [ApiController]
 [Route("api/autores")]
-[Authorize(Policy = "AdminApiOApp")]
 [ModuloDisponibilidad("autores", Nombre = "Autores")]
 public class AutoresApiController : ControllerBase
 {
