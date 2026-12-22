@@ -8,7 +8,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace BibliotecaMvc.Controllers;
 
-[Authorize(Policy = "AdminApiOApp")]
+[Authorize(Roles = "User,Admin")]
 [ApiController]
 [Route("api/autores")]
 [ModuloDisponibilidad("autores", Nombre = "Autores")]
@@ -32,6 +32,7 @@ public class AutoresApiController : ControllerBase
         EstadoRegistro? Estado = null
     );
 
+    [Authorize(Roles = "User,Admin")]
     [HttpGet]
     public async Task<IActionResult> GetAll(CancellationToken ct)
     {
@@ -52,6 +53,7 @@ public class AutoresApiController : ControllerBase
         return Ok(autores);
     }
 
+    [Authorize(Roles = "User,Admin")]
     [HttpGet("{id:int}")]
     public async Task<IActionResult> GetById(int id, CancellationToken ct)
     {
@@ -74,6 +76,7 @@ public class AutoresApiController : ControllerBase
         return autor is null ? NotFound() : Ok(autor);
     }
 
+    [Authorize(Roles = "Admin")]
     [HttpPost]
     public async Task<IActionResult> Create([FromBody] AutorDto dto, CancellationToken ct)
     {
@@ -101,6 +104,7 @@ public class AutoresApiController : ControllerBase
         });
     }
 
+    [Authorize(Roles = "Admin")]
     [HttpPut("{id:int}")]
     public async Task<IActionResult> Update(int id, [FromBody] AutorDto dto, CancellationToken ct)
     {
@@ -127,6 +131,7 @@ public class AutoresApiController : ControllerBase
         return NoContent();
     }
 
+    [Authorize(Roles = "Admin")]
     [HttpDelete("{id:int}")]
     public async Task<IActionResult> Delete(int id, CancellationToken ct)
     {

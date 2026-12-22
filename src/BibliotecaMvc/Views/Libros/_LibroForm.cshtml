@@ -1,4 +1,8 @@
 @model LibroFormViewModel
+@{
+    var stockMinimo = ViewBag.StockMinimo is int sm ? sm : 10;
+    var esAdmin = User.IsInRole("Admin");
+}
 
 <p class="form-note"><i class="bi bi-asterisk me-1"></i>Todos los campos son obligatorios.</p>
 <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
@@ -21,7 +25,6 @@
             <option value="">-- Seleccione un autor --</option>
         </select>
         <span asp-validation-for="AutorId" class="text-danger"></span>
-        <div class="pw-hint">Solo se pueden asociar autores activos.</div>
     </div>
     <div class="col-md-6">
         <label asp-for="AnioPublicacion" class="form-label required"></label>
@@ -32,22 +35,23 @@
         <label asp-for="Precio" class="form-label required"></label>
         <div class="input-group">
             <span class="input-group-text">$</span>
-            <input asp-for="Precio" class="form-control" inputmode="decimal" placeholder="0.00" />
+            <input asp-for="Precio" class="form-control" type="number" step="0.01" min="0" max="10" inputmode="decimal" placeholder="0.00" />
         </div>
         <span asp-validation-for="Precio" class="text-danger"></span>
-        <div class="pw-hint">Use punto como separador decimal (ej. 12.50).</div>
+        <div class="pw-hint">Use punto como separador decimal (ej. 9.50).</div>
     </div>
     <div class="col-md-6">
         <label asp-for="Stock" class="form-label required"></label>
-        <input asp-for="Stock" class="form-control" inputmode="numeric" placeholder="0" />
+        <input asp-for="Stock" class="form-control" type="number" min="0" max="@stockMinimo" data-stock-minimo="@stockMinimo" inputmode="numeric" placeholder="0" />
         <span asp-validation-for="Stock" class="text-danger"></span>
     </div>
-    @if (Model.Id != 0 && User.IsInRole("Admin"))
+
+    @if (esAdmin)
     {
         <div class="col-md-6">
-            <label asp-for="Estado" class="form-label"></label>
-            <select asp-for="Estado" asp-items="@(new SelectList(new[] { EstadoRegistro.Activo, EstadoRegistro.Inactivo }, Model.Estado))" class="form-select"></select>
-            <span asp-validation-for="Estado" class="text-danger"></span>
+            <label for="stockMinimoInput" class="form-label">Stock mínimo</label>
+            <input id="stockMinimoInput" type="number" min="0" value="@stockMinimo" class="form-control" />
+            <div id="estadoStockMinimo" class="pw-hint"></div>
         </div>
     }
 </div>

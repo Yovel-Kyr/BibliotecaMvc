@@ -1,45 +1,134 @@
 @model IEnumerable<Autor>
-@{ ViewData["Title"] = "Autores"; }
+@{
+    ViewData["Title"] = "Autores";
+    bool esAdmin = User.IsInRole("Admin");
+}
 
 <div class="d-flex justify-content-between align-items-center mb-3">
     <h1 class="h3 page-title mb-0"><i class="bi bi-person-lines-fill"></i>Autores</h1>
-    <a class="btn btn-gold" asp-action="Create"><i class="bi bi-plus-lg me-1"></i>Nuevo autor</a>
 </div>
 
-<form asp-action="DeleteSelected" method="post" id="formSeleccion"></form>
-<partial name="_EliminarSeleccionados" />
+@if (esAdmin)
+{
+    <form asp-action="DeleteSelected" method="post" id="formSeleccion">
+        @Html.AntiForgeryToken()
+    </form>
+    <div class="d-flex justify-content-between align-items-center mb-2">
+        <div id="zonaSeleccionados">
+            <partial name="_EliminarSeleccionados" />
+        </div>
+        <div class="d-flex align-items-center gap-2">
+            <button type="button"
+                    id="btnIconoEliminarSeleccionados"
+                    class="btn btn-outline-danger px-3 py-2"
+                    title="Eliminar seleccionados"
+                    aria-label="Eliminar seleccionados"
+                    disabled>
+                <i class="bi bi-trash fs-6"></i>
+            </button>
+            <a class="btn btn-gold px-3 py-2"
+               asp-action="Create"
+               title="Nuevo autor"
+               aria-label="Nuevo autor">
+                <i class="bi bi-plus-lg fs-6"></i>
+            </a>
+        </div>
+    </div>
+}
 
 <div class="table-wrap">
     <div class="table-responsive">
         <table class="table table-catalog table-hover align-middle">
             <thead>
                 <tr>
-                    <th style="width:2.5rem"><input type="checkbox" id="chkTodos" class="form-check-input" aria-label="Seleccionar todos" /></th>
-                    <th>Nombre</th><th>Nacionalidad</th><th>Nacimiento</th><th>Estado</th>
-                    <th class="text-center">Libros</th><th class="text-end">Acciones</th>
+                    @if (esAdmin)
+                    {
+                        <th style="width:2.5rem"><input type="checkbox" id="chkTodos" class="form-check-input" aria-label="Seleccionar todos" /></th>
+                    }
+                    <th>Nombre</th>
+                    <th>Nacionalidad</th>
+                    <th>Nacimiento</th>
+                    @if (esAdmin)
+                    {
+                        <th>Estado</th>
+                    }
+                    <th class="text-center">Libros</th>
+                    @if (esAdmin)
+                    {
+                        <th class="text-end">Acciones</th>
+                    }
                 </tr>
             </thead>
             <tbody>
             @foreach (var a in Model)
             {
                 <tr>
-                    <td>
-                        <input type="checkbox" name="ids" value="@a.Id" form="formSeleccion" class="form-check-input chk-fila"
-                               data-estado="@a.Estado"
-                               data-omitir="@(a.Estado == EstadoRegistro.Inactivo && a.Libros.Any() ? "1" : "0")"
-                               aria-label="Seleccionar @a.Nombre" />
-                    </td>
+                    @if (esAdmin)
+                    {
+                        <td>
+                            <input type="checkbox" name="ids" value="@a.Id" form="formSeleccion" class="form-check-input chk-fila"
+                                   data-estado="@a.Estado"
+                                   data-omitir="@(a.Estado == EstadoRegistro.Inactivo && a.Libros.Any() ? "1" : "0")"
+                                   aria-label="Seleccionar @a.Nombre" />
+                        </td>
+                    }
                     <td class="fw-semibold">@a.Nombre</td>
                     <td>@a.Nacionalidad</td>
                     <td>@a.FechaNacimiento?.ToString("dd/MM/yyyy")</td>
-                    <td><span class="@a.Estado.BadgeCss()">@a.Estado</span></td>
+                    @if (esAdmin)
+                    {
+                        <td><span class="@a.Estado.BadgeCss()">@a.Estado</span></td>
+                    }
                     <td class="text-center"><span class="badge badge-book">@a.Libros.Count</span></td>
-                    <td class="text-end text-nowrap">
-                        <a class="btn btn-sm btn-outline-primary" asp-action="Edit" asp-route-id="@a.Id" title="Editar" aria-label="Editar"><i class="bi bi-pencil-square"></i></a>
-                    </td>
+                    @if (esAdmin)
+                    {
+                        <td class="text-end text-nowrap">
+                            <a class="btn btn-sm btn-outline-primary" asp-action="Edit" asp-route-id="@a.Id" title="Editar" aria-label="Editar"><i class="bi bi-pencil-square"></i></a>
+                        </td>
+                    }
                 </tr>
             }
             </tbody>
         </table>
     </div>
 </div>
+
+@section Scripts {
+    <script>
+        (() => {
+            const zona = document.getElementById('zonaSeleccionados');
+            const btnIcono = document.getElementById('btnIconoEliminarSeleccionados');
+            if (!zona || !btnIcono) return;
+
+            const btnOriginal = zona.querySelector(
+                '[data-bs-target*="Eliminar"], [data-bs-target*="eliminar"], button[type="button"], button[type="submit"]'
+            );
+
+            if (!btnOriginal) return;
+
+            btnOriginal.classList.add('d-none');
+
+            const syncEstado = () => {
+                btnIcono.disabled = btnOriginal.disabled;
+                if (btnOriginal.dataset.bsToggle) {
+                    btnIcono.dataset.bsToggle = btnOriginal.dataset.bsToggle;
+                }
+                if (btnOriginal.dataset.bsTarget) {
+                    btnIcono.dataset.bsTarget = btnOriginal.dataset.bsTarget;
+                }
+            };
+
+            btnIcono.addEventListener('click', (e) => {
+                if (btnOriginal.disabled) return;
+                if (!btnIcono.dataset.bsTarget) {
+                    e.preventDefault();
+                    btnOriginal.click();
+                }
+            });
+
+            const observer = new MutationObserver(syncEstado);
+            observer.observe(btnOriginal, { attributes: true, attributeFilter: ['disabled', 'data-bs-target', 'data-bs-toggle'] });
+            syncEstado();
+        })();
+    </script>
+}

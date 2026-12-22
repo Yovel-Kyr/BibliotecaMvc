@@ -55,6 +55,12 @@ public class ApplicationDbContext : IdentityDbContext<IdentityUser>
              .WithMany(a => a.Libros)
              .HasForeignKey(l => l.AutorId)
              .OnDelete(DeleteBehavior.Restrict);
+
+            e.ToTable(t =>
+            {
+                t.HasCheckConstraint("CK_Libros_Precio_Max10", "[Precio] >= 0 AND [Precio] <= 10");
+                t.HasCheckConstraint("CK_Libros_Stock_NoNegativo", "[Stock] >= 0");
+            });
         });
     }
 
@@ -70,16 +76,17 @@ public class ApplicationDbContext : IdentityDbContext<IdentityUser>
         return base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
     }
 
-    private void AplicarBorradoLogico(){
+    private void AplicarBorradoLogico()
+    {
         var eliminados = ChangeTracker.Entries<ISoftDelete>()
-        .Where(e => e.State == EntityState.Deleted && e.Entity.Estado != EstadoRegistro.Eliminado)
-        .ToList();
-        
+            .Where(e => e.State == EntityState.Deleted && e.Entity.Estado != EstadoRegistro.Eliminado)
+            .ToList();
+
         foreach (var entry in eliminados)
         {
             entry.State = EntityState.Modified;
             entry.Entity.Estado = EstadoRegistro.Eliminado;
             entry.Entity.EliminadoEn = DateTime.UtcNow;
-            }
         }
+    }
 }

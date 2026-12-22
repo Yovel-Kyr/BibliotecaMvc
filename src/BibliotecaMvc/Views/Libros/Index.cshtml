@@ -20,14 +20,10 @@
     </div>
     <div class="d-flex align-items-center gap-3">
         <div class="hero-stat"><span class="num">@r.TotalCount</span><span class="lbl">libro(s) encontrados</span></div>
-        @if (autenticado)
-        {
-            <a class="btn btn-gold" asp-action="Create"><i class="bi bi-plus-lg me-1"></i>Nuevo libro</a>
-        }
     </div>
 </section>
 
-@* Búsqueda / filtro / orden por query params (son filtros opcionales, no un formulario de datos) *@
+@* Búsqueda / filtro *@
 <form method="get" asp-action="Index" class="card card-body mb-4">
     <div class="row g-2">
         <div class="col-md-4">
@@ -60,10 +56,41 @@
 }
 else
 {
-    @if (esAdmin)
+    @if (esAdmin || autenticado)
     {
-        <form asp-action="DeleteSelected" method="post" id="formSeleccion"></form>
-        <partial name="_EliminarSeleccionados" />
+        <form asp-action="DeleteSelected" method="post" id="formSeleccion">
+            @Html.AntiForgeryToken()
+        </form>
+        <div class="d-flex justify-content-between align-items-center mb-2">
+            <div id="zonaSeleccionados">
+                @if (esAdmin)
+                {
+                    <partial name="_EliminarSeleccionados" />
+                }
+            </div>
+            <div class="d-flex align-items-center gap-2">
+                @if (esAdmin)
+                {
+                    <button type="button"
+                            id="btnIconoEliminarSeleccionados"
+                            class="btn btn-outline-danger px-3 py-2"
+                            title="Eliminar seleccionados"
+                            aria-label="Eliminar seleccionados"
+                            disabled>
+                        <i class="bi bi-trash fs-6"></i>
+                    </button>
+                }
+                @if (autenticado)
+                {
+                    <a class="btn btn-gold px-3 py-2"
+                       asp-action="Create"
+                       title="Nuevo libro"
+                       aria-label="Nuevo libro">
+                        <i class="bi bi-plus-lg fs-6"></i>
+                    </a>
+                }
+            </div>
+        </div>
     }
 
     <div class="table-wrap">
@@ -75,14 +102,23 @@ else
                         {
                             <th style="width:2.5rem"><input type="checkbox" id="chkTodos" class="form-check-input" aria-label="Seleccionar todos" /></th>
                         }
-                        <th>Libro</th><th>Autor</th><th>Año</th>
-                        <th class="text-end">Precio</th><th class="text-end">Stock</th><th class="text-end">Acciones</th>
+                        <th>Libro</th>
+                        <th>Autor</th>
+                        <th>Año</th>
+                        @if (esAdmin)
+                        {
+                            <th>Estado</th>
+                        }
+                        <th class="text-end">Precio</th>
+                        <th class="text-end">Stock</th>
+                        <th class="text-end">Acciones</th>
                     </tr>
                 </thead>
                 <tbody>
                     @foreach (var l in r.Items)
                     {
-                        <tr>
+                        var esInactivo = l.Estado == EstadoRegistro.Inactivo;
+                        <tr class="@(esAdmin && esInactivo ? "table-light text-muted" : "")">
                             @if (esAdmin)
                             {
                                 <td>
@@ -95,23 +131,53 @@ else
                                     <span class="spine spine-@(l.Id % 5)"></span>
                                     <div>
                                         <a class="fw-semibold text-decoration-none" asp-action="Details" asp-route-id="@l.Id">@l.Titulo</a>
-                                        @if (l.Estado != EstadoRegistro.Activo)
-                                        {
-                                            <span class="@l.Estado.BadgeCss() ms-1">@l.Estado</span>
-                                        }
                                         <div class="isbn">ISBN @l.Isbn</div>
                                     </div>
                                 </div>
                             </td>
                             <td>@l.Autor.Nombre</td>
                             <td>@l.AnioPublicacion</td>
+                            @if (esAdmin)
+                            {
+                                <td>
+                                    @if (esInactivo)
+                                    {
+                                        <span class="badge bg-secondary-subtle text-secondary-emphasis border">
+                                            <i class="bi bi-pause-circle me-1"></i>Inactivo
+                                        </span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge bg-success-subtle text-success-emphasis border">
+                                            <i class="bi bi-check-circle me-1"></i>Activo
+                                        </span>
+                                    }
+                                </td>
+                            }
                             <td class="text-end">@l.Precio.ToString("C")</td>
                             <td class="text-end"><span class="badge badge-book">@l.Stock</span></td>
                             <td class="text-end text-nowrap">
-                                <a class="btn btn-sm btn-outline-secondary" asp-action="Details" asp-route-id="@l.Id" title="Ver ficha" aria-label="Ver ficha"><i class="bi bi-eye"></i></a>
+                                <a class="btn btn-sm btn-outline-secondary" asp-action="Details" asp-route-id="@l.Id" title="Ver ficha" aria-label="Ver ficha">
+                                    <i class="bi bi-eye"></i>
+                                </a>
                                 @if (autenticado)
                                 {
-                                    <a class="btn btn-sm btn-outline-primary" asp-action="Edit" asp-route-id="@l.Id" title="Editar" aria-label="Editar"><i class="bi bi-pencil-square"></i></a>
+                                    <a class="btn btn-sm btn-outline-primary" asp-action="Edit" asp-route-id="@l.Id" title="Editar" aria-label="Editar">
+                                        <i class="bi bi-pencil-square"></i>
+                                    </a>
+                                }
+                                @if (esAdmin && esInactivo)
+                                {
+                                    <button type="button"
+                                            class="btn btn-sm btn-outline-success btn-activar-libro"
+                                            data-bs-toggle="modal"
+                                            data-bs-target="#confirmActivarModal"
+                                            data-libro-id="@l.Id"
+                                            data-libro-titulo="@l.Titulo"
+                                            title="Activar libro"
+                                            aria-label="Activar libro">
+                                        <i class="bi bi-play-circle me-1"></i>Activar
+                                    </button>
                                 }
                             </td>
                         </tr>
@@ -136,4 +202,89 @@ else
             </ul>
         </nav>
     </div>
+
+    @if (esAdmin)
+    {
+        <div class="modal fade" id="confirmActivarModal" tabindex="-1" aria-labelledby="confirmActivarLabel" aria-hidden="true">
+            <div class="modal-dialog modal-dialog-centered">
+                <div class="modal-content biblio-modal">
+                    <div class="modal-header">
+                        <h5 class="modal-title" id="confirmActivarLabel">
+                            <i class="bi bi-check-circle-fill me-2 text-success"></i>Confirmar activación
+                        </h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+                    </div>
+                    <div class="modal-body">
+                        ¿Confirmas activar <strong id="activarLibroTitulo">seleccionado</strong>?
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button>
+                        <form id="formActivarLibro" method="post" class="d-inline">
+                            @Html.AntiForgeryToken()
+                            <button type="submit" class="btn btn-success">
+                                <i class="bi bi-play-circle me-1"></i>Confirmar
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    }
+}
+
+@section Scripts {
+    <script>
+        (() => {
+            const zona = document.getElementById('zonaSeleccionados');
+            const btnIcono = document.getElementById('btnIconoEliminarSeleccionados');
+            if (zona && btnIcono) {
+                const btnOriginal = zona.querySelector(
+                    '[data-bs-target*="Eliminar"], [data-bs-target*="eliminar"], button[type="button"], button[type="submit"]'
+                );
+
+                if (btnOriginal) {
+                    btnOriginal.classList.add('d-none');
+
+                    const syncEstado = () => {
+                        btnIcono.disabled = btnOriginal.disabled;
+                        if (btnOriginal.dataset.bsToggle) {
+                            btnIcono.dataset.bsToggle = btnOriginal.dataset.bsToggle;
+                        }
+                        if (btnOriginal.dataset.bsTarget) {
+                            btnIcono.dataset.bsTarget = btnOriginal.dataset.bsTarget;
+                        }
+                    };
+
+                    btnIcono.addEventListener('click', (e) => {
+                        if (btnOriginal.disabled) return;
+                        if (!btnIcono.dataset.bsTarget) {
+                            e.preventDefault();
+                            btnOriginal.click();
+                        }
+                    });
+
+                    const observer = new MutationObserver(syncEstado);
+                    observer.observe(btnOriginal, { attributes: true, attributeFilter: ['disabled', 'data-bs-target', 'data-bs-toggle'] });
+                    syncEstado();
+                }
+            }
+
+            const modalEl = document.getElementById('confirmActivarModal');
+            const formActivar = document.getElementById('formActivarLibro');
+            const tituloEl = document.getElementById('activarLibroTitulo');
+            if (!modalEl || !formActivar) return;
+
+            const plantillaUrl = '@Url.Action("Activar", "Libros", new { id = "__ID__" })';
+
+            modalEl.addEventListener('show.bs.modal', (event) => {
+                const btn = event.relatedTarget;
+                if (!btn) return;
+                const id = btn.dataset.libroId || '';
+                formActivar.action = plantillaUrl.includes('__ID__')
+                    ? plantillaUrl.replace('__ID__', encodeURIComponent(id))
+                    : `/libros/${encodeURIComponent(id)}/activar`;
+                if (tituloEl) tituloEl.textContent = btn.dataset.libroTitulo || 'seleccionado';
+            });
+        })();
+    </script>
 }

@@ -8,7 +8,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace BibliotecaMvc.Controllers;
 
-[Authorize(Roles = "Admin")]
+[Authorize(Roles = "User,Admin")]
 [Route("autores")]
 [ModuloDisponibilidad("autores", Nombre = "Autores")]
 public class AutoresController : Controller
@@ -36,7 +36,7 @@ public class AutoresController : Controller
         return RedirectToAction(nameof(Index));
     }
 
-    
+    [Authorize(Roles = "Admin")]
     [HttpGet("{id:int}/editar")]
     public async Task<IActionResult> Edit(int id)
     {
@@ -44,6 +44,7 @@ public class AutoresController : Controller
         return autor is null ? NotFound() : View(autor);
     }
 
+    [Authorize(Roles = "Admin")]
     [HttpPost("{id:int}/editar")]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Edit(int id, [Bind("Id,Nombre,Nacionalidad,FechaNacimiento,Estado")] Autor autor)
@@ -68,7 +69,7 @@ public class AutoresController : Controller
         return RedirectToAction(nameof(Index));
     }
 
-    
+    [Authorize(Roles = "Admin")]
     [HttpPost("eliminar-seleccionados")]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> DeleteSelected(EliminarSeleccionadosInput input)
