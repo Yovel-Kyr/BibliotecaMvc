@@ -15,10 +15,14 @@ public record LibroDto(int Id, string Titulo, string Isbn, int AnioPublicacion, 
 [ModuloDisponibilidad("libros", Nombre = "Libros")]
 public class LibrosApiController : ControllerBase
 {
-    private const int StockMinimoPorDefecto = 10;
     private readonly ILibroService _service;
+    private readonly int _stockMinimoPorDefecto;
 
-    public LibrosApiController(ILibroService service) => _service = service;
+    public LibrosApiController(ILibroService service, IConfiguration config)
+    {
+        _service = service;
+        _stockMinimoPorDefecto = config.StockMinimoPorDefecto();
+    }
 
     private bool EsAdmin => User.IsInRole("Admin");
 
@@ -59,10 +63,11 @@ public class LibrosApiController : ControllerBase
     public async Task<ActionResult<LibroDto>> Create(LibroInput input)
     {
         if (!EsAdmin) input.StockMinimo = null;
+        input.StockMinimo ??= _stockMinimoPorDefecto;
 
         var errors = await _service.ValidateBusinessRulesAsync(input, null);
         foreach (var (k, v) in errors) ModelState.AddModelError(k, v);
-        ValidarLimites(input, input.StockMinimo ?? StockMinimoPorDefecto);
+        ValidarLimites(input, input.StockMinimo.Value);
 
         if (!ModelState.IsValid)
             return ValidationProblem(title: "Uno o más campos no son válidos.", modelStateDictionary: ModelState); // 400 application/problem+json

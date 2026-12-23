@@ -14,10 +14,14 @@ namespace BibliotecaMvc.Controllers;
 public class LibrosController : Controller
 {
     private const int PageSize = 5;
-    private const int StockMinimoPorDefecto = 10;
     private readonly ILibroService _service;
+    private readonly int _stockMinimoPorDefecto;
 
-    public LibrosController(ILibroService service) => _service = service;
+    public LibrosController(ILibroService service, IConfiguration config)
+    {
+        _service = service;
+        _stockMinimoPorDefecto = config.StockMinimoPorDefecto();
+    }
 
     private bool EsAdmin => User.IsInRole("Admin");
 
@@ -78,7 +82,7 @@ public class LibrosController : Controller
     public async Task<IActionResult> Create() =>
         View(new LibroFormViewModel
         {
-            StockMinimo = StockMinimoPorDefecto,
+            StockMinimo = _stockMinimoPorDefecto,
             Autores = await _service.AutoresSelectListAsync()
         });
 
@@ -88,12 +92,13 @@ public class LibrosController : Controller
     public async Task<IActionResult> Create(LibroFormViewModel vm)
     {
         
-        if (!EsAdmin) vm.StockMinimo = StockMinimoPorDefecto;
+        if (!EsAdmin) vm.StockMinimo = _stockMinimoPorDefecto;
+        vm.StockMinimo ??= _stockMinimoPorDefecto;
 
         foreach (var (campo, mensaje) in await _service.ValidateBusinessRulesAsync(vm, null))
             ModelState.AddModelError(campo, mensaje);
 
-        ValidarLimites(vm.Precio, vm.Stock, vm.StockMinimo ?? StockMinimoPorDefecto);
+        ValidarLimites(vm.Precio, vm.Stock, vm.StockMinimo.Value);
 
         if (!ModelState.IsValid)
         {

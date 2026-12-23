@@ -16,7 +16,13 @@
                 </div>
                 <div class="mb-3">
                     <label asp-for="Password" class="form-label required"></label>
-                    <input asp-for="Password" class="form-control" autocomplete="current-password" />
+                    <div class="input-group">
+                        <input asp-for="Password" class="form-control" autocomplete="current-password" />
+                        <button type="button" class="btn btn-outline-secondary btn-toggle-password"
+                                data-target="Password" title="Mostrar u ocultar contraseña" aria-label="Mostrar u ocultar contraseña">
+                            <i class="bi bi-eye"></i>
+                        </button>
+                    </div>
                     <span asp-validation-for="Password" class="text-danger"></span>
                 </div>
                 <div class="form-check mb-3">
@@ -29,4 +35,24 @@
         </div>
     </div>
 </div>
-@section Scripts { <partial name="_ValidationScriptsPartial" /> }
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        (() => {
+            document.querySelectorAll('.btn-toggle-password').forEach((btn) => {
+                btn.addEventListener('click', () => {
+                    const input = document.getElementById(btn.dataset.target);
+                    const icon = btn.querySelector('i');
+                    if (!input) return;
+
+                    const mostrar = input.type === 'password';
+                    input.type = mostrar ? 'text' : 'password';
+                    if (icon) {
+                        icon.classList.toggle('bi-eye', !mostrar);
+                        icon.classList.toggle('bi-eye-slash', mostrar);
+                    }
+                });
+            });
+        })();
+    </script>
+}

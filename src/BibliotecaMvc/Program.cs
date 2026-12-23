@@ -60,7 +60,7 @@ builder.Services.ConfigureApplicationCookie(o =>
     };
 });
 
-var jwt = JwtSettings.Load(builder.Configuration, Path.Combine(builder.Environment.ContentRootPath, "App_Data"));
+var jwt = JwtSettings.Load(builder.Configuration);
 builder.Services.AddSingleton(jwt);
 builder.Services.AddSingleton<IJwtTokenService, JwtTokenService>();
 
@@ -192,15 +192,6 @@ builder.Services.AddAuthorization(options =>
 });
 
 var app = builder.Build();
-
-if (jwt.Origen == JwtKeyOrigen.Archivo)
-    app.Logger.LogWarning(
-        "Jwt:Key no configurada: se usa la clave autogenerada de App_Data/{Archivo}. Para producción o varias instancias, define Jwt__Key.",
-        JwtSettings.ArchivoClave);
-else if (jwt.Origen == JwtKeyOrigen.Efimera)
-    app.Logger.LogWarning(
-        "Jwt:Key no configurada y no se pudo guardar App_Data/{Archivo}: se usa una clave EFÍMERA en memoria; los tokens se invalidan al reiniciar.",
-        JwtSettings.ArchivoClave);
 
 // ---- Pipeline HTTP ----
 app.UseForwardedHeaders();
