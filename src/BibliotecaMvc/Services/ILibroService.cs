@@ -15,6 +15,8 @@ public interface ILibroService
     Task<Libro> CreateAsync(LibroInput input);
     Task<bool> UpdateAsync(int id, LibroInput input);
 
+    Task<bool> ActivarAsync(int id);
+
     Task<bool> DeleteAsync(int id);
     Task<ResumenEliminacion> DeleteManyAsync(IEnumerable<int> ids);
 

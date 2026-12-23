@@ -7,7 +7,7 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace BibliotecaMvc.Controllers;
 
-public record LibroDto(int Id, string Titulo, string Isbn, int AnioPublicacion, decimal Precio, int Stock, int AutorId, string Autor, EstadoRegistro Estado);
+public record LibroDto(int Id, string Titulo, string Isbn, int AnioPublicacion, decimal Precio, int Stock, int StockMinimo, int AutorId, string Autor, EstadoRegistro Estado);
 
 [ApiController]
 [Route("api/libros")]
@@ -15,7 +15,7 @@ public record LibroDto(int Id, string Titulo, string Isbn, int AnioPublicacion, 
 [ModuloDisponibilidad("libros", Nombre = "Libros")]
 public class LibrosApiController : ControllerBase
 {
-    private const int StockMinimoDefault = 10;
+    private const int StockMinimoPorDefecto = 10;
     private readonly ILibroService _service;
 
     public LibrosApiController(ILibroService service) => _service = service;
@@ -23,16 +23,16 @@ public class LibrosApiController : ControllerBase
     private bool EsAdmin => User.IsInRole("Admin");
 
     private static LibroDto ToDto(Libro l) =>
-        new(l.Id, l.Titulo, l.Isbn, l.AnioPublicacion, l.Precio, l.Stock, l.AutorId, l.Autor?.Nombre ?? "", l.Estado);
+        new(l.Id, l.Titulo, l.Isbn, l.AnioPublicacion, l.Precio, l.Stock, l.StockMinimo, l.AutorId, l.Autor?.Nombre ?? "", l.Estado);
 
-    private void ValidarLimitesApi(LibroInput input)
+    private void ValidarLimites(LibroInput input, int stockMinimo)
     {
         if (input.Precio > 10m)
             ModelState.AddModelError(nameof(LibroInput.Precio), "El precio no puede ser mayor a $10.00.");
 
-        if (input.Stock > StockMinimoDefault)
+        if (input.Stock > stockMinimo)
             ModelState.AddModelError(nameof(LibroInput.Stock),
-                $"El stock ({input.Stock}) no puede ser mayor al stock mínimo ({StockMinimoDefault}).");
+                $"El stock ({input.Stock}) no puede ser mayor al stock mínimo ({stockMinimo}).");
     }
 
     // GET
@@ -58,9 +58,11 @@ public class LibrosApiController : ControllerBase
     [HttpPost]
     public async Task<ActionResult<LibroDto>> Create(LibroInput input)
     {
+        if (!EsAdmin) input.StockMinimo = null;
+
         var errors = await _service.ValidateBusinessRulesAsync(input, null);
         foreach (var (k, v) in errors) ModelState.AddModelError(k, v);
-        ValidarLimitesApi(input);
+        ValidarLimites(input, input.StockMinimo ?? StockMinimoPorDefecto);
 
         if (!ModelState.IsValid)
             return ValidationProblem(title: "Uno o más campos no son válidos.", modelStateDictionary: ModelState); // 400 application/problem+json
@@ -74,16 +76,19 @@ public class LibrosApiController : ControllerBase
     [HttpPut("{id:int}")]
     public async Task<IActionResult> Update(int id, LibroInput input)
     {
+        var actual = await _service.GetAsync(id);
+        if (actual is null) return NotFound();
+
         if (!EsAdmin)
         {
             input.Estado = null;
-            var actual = await _service.GetAsync(id);
-            if (actual is null || actual.Estado != EstadoRegistro.Activo) return NotFound();
+            input.StockMinimo = null;
+            if (actual.Estado != EstadoRegistro.Activo) return NotFound();
         }
 
         var errors = await _service.ValidateBusinessRulesAsync(input, id);
         foreach (var (k, v) in errors) ModelState.AddModelError(k, v);
-        ValidarLimitesApi(input);
+        ValidarLimites(input, input.StockMinimo ?? actual.StockMinimo);
 
         if (!ModelState.IsValid)
             return ValidationProblem(title: "Uno o más campos no son válidos.", modelStateDictionary: ModelState);

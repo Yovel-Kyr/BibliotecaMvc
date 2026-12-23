@@ -172,11 +172,11 @@ else
                                             class="btn btn-sm btn-outline-success btn-activar-libro"
                                             data-bs-toggle="modal"
                                             data-bs-target="#confirmActivarModal"
-                                            data-libro-id="@l.Id"
+                                            data-url="@Url.Action("Activar", "Libros", new { id = l.Id })"
                                             data-libro-titulo="@l.Titulo"
                                             title="Activar libro"
                                             aria-label="Activar libro">
-                                        <i class="bi bi-play-circle me-1"></i>Activar
+                                        <i class="bi bi-play-circle"></i>
                                     </button>
                                 }
                             </td>
@@ -274,16 +274,11 @@ else
             const tituloEl = document.getElementById('activarLibroTitulo');
             if (!modalEl || !formActivar) return;
 
-            const plantillaUrl = '@Url.Action("Activar", "Libros", new { id = "__ID__" })';
-
             modalEl.addEventListener('show.bs.modal', (event) => {
                 const btn = event.relatedTarget;
                 if (!btn) return;
-                const id = btn.dataset.libroId || '';
-                formActivar.action = plantillaUrl.includes('__ID__')
-                    ? plantillaUrl.replace('__ID__', encodeURIComponent(id))
-                    : `/libros/${encodeURIComponent(id)}/activar`;
-                if (tituloEl) tituloEl.textContent = btn.dataset.libroTitulo || 'seleccionado';
+                formActivar.action = btn.dataset.url;
+                if (tituloEl) tituloEl.textContent = btn.dataset.libroTitulo;
             });
         })();
     </script>

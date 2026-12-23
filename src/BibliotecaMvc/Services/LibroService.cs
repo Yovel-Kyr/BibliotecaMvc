@@ -64,6 +64,15 @@ public class LibroService : ILibroService
         return true;
     }
 
+    public async Task<bool> ActivarAsync(int id)
+    {
+        var libro = await _db.Libros.FirstOrDefaultAsync(l => l.Id == id);
+        if (libro is null || libro.Estado != EstadoRegistro.Inactivo) return false;
+        libro.Estado = EstadoRegistro.Activo;
+        await _db.SaveChangesAsync();
+        return true;
+    }
+
     public async Task<bool> DeleteAsync(int id) =>
         (await DeleteManyAsync(new[] { id })).NoEncontrados == 0;
 
@@ -173,6 +182,7 @@ public class LibroService : ILibroService
         libro.AnioPublicacion = input.AnioPublicacion!.Value;
         libro.Precio = input.Precio!.Value;
         libro.Stock = input.Stock!.Value;
+        libro.StockMinimo = input.StockMinimo ?? libro.StockMinimo;
         libro.AutorId = input.AutorId!.Value;
     }
 }

@@ -1,7 +1,7 @@
 @model LibroFormViewModel
 @{
-    var stockMinimo = ViewBag.StockMinimo is int sm ? sm : 10;
     var esAdmin = User.IsInRole("Admin");
+    var stockMinimo = Model.StockMinimo ?? 10;
 }
 
 <p class="form-note"><i class="bi bi-asterisk me-1"></i>Todos los campos son obligatorios.</p>
@@ -42,16 +42,29 @@
     </div>
     <div class="col-md-6">
         <label asp-for="Stock" class="form-label required"></label>
-        <input asp-for="Stock" class="form-control" type="number" min="0" max="@stockMinimo" data-stock-minimo="@stockMinimo" inputmode="numeric" placeholder="0" />
+        <input asp-for="Stock" class="form-control" type="number" min="0" data-stock-minimo="@stockMinimo" inputmode="numeric" placeholder="0" />
         <span asp-validation-for="Stock" class="text-danger"></span>
+        @if (!esAdmin)
+        {
+            <div class="pw-hint">Máximo permitido para este libro: @stockMinimo.</div>
+        }
     </div>
 
     @if (esAdmin)
     {
         <div class="col-md-6">
-            <label for="stockMinimoInput" class="form-label">Stock mínimo</label>
-            <input id="stockMinimoInput" type="number" min="0" value="@stockMinimo" class="form-control" />
-            <div id="estadoStockMinimo" class="pw-hint"></div>
+            <label asp-for="StockMinimo" class="form-label"></label>
+            <input asp-for="StockMinimo" class="form-control" type="number" min="0" />
+            <span asp-validation-for="StockMinimo" class="text-danger"></span>
+            <div class="pw-hint">Se aplica solo a este libro.</div>
+        </div>
+    }
+
+    @if (Model.Id != 0)
+    {
+        <div class="col-md-6">
+            <label class="form-label">Estado</label>
+            <input type="text" class="form-control" value="@Model.Estado" readonly tabindex="-1" style="pointer-events: none;" />
         </div>
     }
 </div>

@@ -31,6 +31,10 @@ public class LibroInput
     [Range(0, 100000, ErrorMessage = "El stock debe estar entre 0 y 100000.")]
     public int? Stock { get; set; }
 
+    [Range(0, 100000, ErrorMessage = "El stock mínimo debe estar entre 0 y 100000.")]
+    [Display(Name = "Stock mínimo")]
+    public int? StockMinimo { get; set; }
+
     [Required(ErrorMessage = "Seleccione un autor.")]
     [Display(Name = "Autor")]
     public int? AutorId { get; set; }

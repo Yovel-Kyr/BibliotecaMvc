@@ -26,9 +26,8 @@
     @if (Model.Id != 0)
     {
         <div class="col-md-3">
-            <label asp-for="Estado" class="form-label required"></label>
-            <select asp-for="Estado" asp-items="@(new SelectList(new[] { EstadoRegistro.Activo, EstadoRegistro.Inactivo }, Model.Estado))" class="form-select"></select>
-            <span asp-validation-for="Estado" class="text-danger"></span>
+            <label class="form-label">Estado</label>
+            <input type="text" class="form-control" value="@Model.Estado" readonly tabindex="-1" style="pointer-events: none;" />
         </div>
     }
 </div>

@@ -85,7 +85,6 @@ builder.Services.AddAuthentication()
             RoleClaimType = "role"
         };
 
-        
         o.Events = new JwtBearerEvents
         {
             OnMessageReceived = ctx =>
@@ -99,6 +98,7 @@ builder.Services.AddAuthentication()
     });
 
 builder.Services.AddScoped<ILibroService, LibroService>();
+builder.Services.AddScoped<StockMinimoService>();
 
 // ---- Disponibilidad horaria ----
 var zonaHoraria = TimeZoneInfo.FindSystemTimeZoneById(
@@ -110,7 +110,6 @@ builder.Services.AddSingleton<IDisponibilidadService>(sp => ActivatorUtilities.C
 
 builder.Services.AddControllersWithViews(o =>
     {
-        
         o.Filters.Add(new ControlDisponibilidadAttribute());
 
         var m = o.ModelBindingMessageProvider;

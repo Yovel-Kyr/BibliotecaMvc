@@ -23,7 +23,6 @@ public class AutoresController : Controller
     [HttpGet("crear")]
     public IActionResult Create() => View(new Autor());
 
-    
     [HttpPost("crear")]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Create([Bind("Nombre,Nacionalidad,FechaNacimiento")] Autor autor)
@@ -47,25 +46,51 @@ public class AutoresController : Controller
     [Authorize(Roles = "Admin")]
     [HttpPost("{id:int}/editar")]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Edit(int id, [Bind("Id,Nombre,Nacionalidad,FechaNacimiento,Estado")] Autor autor)
+    public async Task<IActionResult> Edit(int id, [Bind("Id,Nombre,Nacionalidad,FechaNacimiento")] Autor autor)
     {
         if (id != autor.Id) return BadRequest();
-
-        if (!autor.Estado.EsEditable())
-            ModelState.AddModelError(nameof(Autor.Estado), "El estado solo puede ser Activo o Inactivo.");
-
-        if (!ModelState.IsValid) return View(autor);
 
         var existente = await _db.Autores.FirstOrDefaultAsync(a => a.Id == id);
         if (existente is null) return NotFound();
 
+        // El estado no se modifica desde Editar; siempre se conserva el actual.
+        autor.Estado = existente.Estado;
+
+        if (!ModelState.IsValid) return View(autor);
+
         existente.Nombre = autor.Nombre;
         existente.Nacionalidad = autor.Nacionalidad;
         existente.FechaNacimiento = autor.FechaNacimiento;
-        existente.Estado = autor.Estado;
         await _db.SaveChangesAsync();
 
         TempData["Success"] = "Autor actualizado.";
+        return RedirectToAction(nameof(Index));
+    }
+
+    [Authorize(Roles = "Admin")]
+    [HttpPost("{id:int}/activar")]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Activar(int id)
+    {
+        var autor = await _db.Autores.FirstOrDefaultAsync(a => a.Id == id);
+        if (autor is null) return NotFound();
+
+        if (autor.Estado != EstadoRegistro.Inactivo)
+        {
+            TempData["Warning"] = "El autor ya está activo.";
+            return RedirectToAction(nameof(Index));
+        }
+
+        try
+        {
+            autor.Estado = EstadoRegistro.Activo;
+            await _db.SaveChangesAsync();
+            TempData["Success"] = "Operación completada.";
+        }
+        catch (DbUpdateException ex)
+        {
+            TempData["Error"] = $"No se pudo activar: {ex.GetBaseException().Message}";
+        }
         return RedirectToAction(nameof(Index));
     }
 

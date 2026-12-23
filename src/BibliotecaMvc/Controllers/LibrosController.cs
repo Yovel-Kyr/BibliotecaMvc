@@ -1,10 +1,10 @@
-using System.Text.Json;
 using BibliotecaMvc.Disponibilidad;
 using BibliotecaMvc.Models;
 using BibliotecaMvc.Services;
 using BibliotecaMvc.ViewModels;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 
 namespace BibliotecaMvc.Controllers;
 
@@ -14,47 +14,14 @@ namespace BibliotecaMvc.Controllers;
 public class LibrosController : Controller
 {
     private const int PageSize = 5;
-    private const int StockMinimoDefault = 10;
+    private const int StockMinimoPorDefecto = 10;
     private readonly ILibroService _service;
-    private readonly string _rutaStockMinimo;
 
-    public LibrosController(ILibroService service, IWebHostEnvironment env)
-    {
-        _service = service;
-        var dir = Path.Combine(env.ContentRootPath, "App_Data");
-        Directory.CreateDirectory(dir);
-        _rutaStockMinimo = Path.Combine(dir, "stock-minimo.json");
-    }
+    public LibrosController(ILibroService service) => _service = service;
 
     private bool EsAdmin => User.IsInRole("Admin");
 
     private bool Visible(Libro? libro) => libro is not null && (EsAdmin || libro.Estado == EstadoRegistro.Activo);
-
-    private bool EsPeticionAjax =>
-        string.Equals(Request.Headers.XRequestedWith, "XMLHttpRequest", StringComparison.OrdinalIgnoreCase) ||
-        Request.Headers.Accept.ToString().Contains("application/json", StringComparison.OrdinalIgnoreCase);
-
-    private int ObtenerStockMinimo()
-    {
-        if (!System.IO.File.Exists(_rutaStockMinimo)) return StockMinimoDefault;
-        try
-        {
-            var json = System.IO.File.ReadAllText(_rutaStockMinimo);
-            var doc = JsonSerializer.Deserialize<StockMinimoConfig>(json);
-            return doc is { StockMinimo: >= 0 } ? doc.StockMinimo : StockMinimoDefault;
-        }
-        catch
-        {
-            return StockMinimoDefault;
-        }
-    }
-
-    private async Task GuardarStockMinimoAsync(int valor)
-    {
-        var limpio = Math.Max(0, valor);
-        var json = JsonSerializer.Serialize(new StockMinimoConfig(limpio, DateTime.UtcNow));
-        await System.IO.File.WriteAllTextAsync(_rutaStockMinimo, json);
-    }
 
     private void ValidarLimites(decimal? precio, int? stock, int stockMinimo)
     {
@@ -74,6 +41,7 @@ public class LibrosController : Controller
         AnioPublicacion = libro.AnioPublicacion,
         Precio = libro.Precio,
         Stock = libro.Stock,
+        StockMinimo = libro.StockMinimo,
         AutorId = libro.AutorId,
         Estado = estadoOverride
     };
@@ -107,27 +75,28 @@ public class LibrosController : Controller
 
     // GET
     [HttpGet("crear")]
-    public async Task<IActionResult> Create()
-    {
-        ViewBag.StockMinimo = ObtenerStockMinimo();
-        return View(new LibroFormViewModel { Autores = await _service.AutoresSelectListAsync() });
-    }
+    public async Task<IActionResult> Create() =>
+        View(new LibroFormViewModel
+        {
+            StockMinimo = StockMinimoPorDefecto,
+            Autores = await _service.AutoresSelectListAsync()
+        });
 
     // POST
     [HttpPost("crear")]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Create(LibroFormViewModel vm)
     {
-        var stockMinimo = ObtenerStockMinimo();
+        
+        if (!EsAdmin) vm.StockMinimo = StockMinimoPorDefecto;
 
         foreach (var (campo, mensaje) in await _service.ValidateBusinessRulesAsync(vm, null))
             ModelState.AddModelError(campo, mensaje);
 
-        ValidarLimites(vm.Precio, vm.Stock, stockMinimo);
+        ValidarLimites(vm.Precio, vm.Stock, vm.StockMinimo ?? StockMinimoPorDefecto);
 
         if (!ModelState.IsValid)
         {
-            ViewBag.StockMinimo = stockMinimo;
             vm.Autores = await _service.AutoresSelectListAsync(vm.AutorId);
             return View(vm);
         }
@@ -144,7 +113,6 @@ public class LibrosController : Controller
         var libro = await _service.GetAsync(id);
         if (!Visible(libro)) return NotFound();
 
-        ViewBag.StockMinimo = ObtenerStockMinimo();
         var vm = MapearAForm(libro!, libro!.Estado);
         vm.Autores = await _service.AutoresSelectListAsync(libro.AutorId);
         return View(vm);
@@ -160,19 +128,17 @@ public class LibrosController : Controller
         var actual = await _service.GetAsync(id);
         if (!Visible(actual)) return NotFound();
 
-        // El estado no se modifica desde Editar; siempre se conserva el actual.
+        
         vm.Estado = actual!.Estado;
-
-        var stockMinimo = ObtenerStockMinimo();
+        if (!EsAdmin) vm.StockMinimo = actual.StockMinimo;
 
         foreach (var (campo, mensaje) in await _service.ValidateBusinessRulesAsync(vm, id))
             ModelState.AddModelError(campo, mensaje);
 
-        ValidarLimites(vm.Precio, vm.Stock, stockMinimo);
+        ValidarLimites(vm.Precio, vm.Stock, vm.StockMinimo ?? actual.StockMinimo);
 
         if (!ModelState.IsValid)
         {
-            ViewBag.StockMinimo = stockMinimo;
             vm.Autores = await _service.AutoresSelectListAsync(vm.AutorId);
             return View(vm);
         }
@@ -183,53 +149,23 @@ public class LibrosController : Controller
         return RedirectToAction(nameof(Details), new { id });
     }
 
-    // POST: Solo disponible/válida cuando el libro está Inactivo
+    // POST
     [Authorize(Roles = "Admin")]
     [HttpPost("{id:int}/activar")]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Activar(int id)
     {
-        var libro = await _service.GetAsync(id);
-        if (libro is null) return NotFound();
-
-        if (libro.Estado != EstadoRegistro.Inactivo)
+        try
         {
-            TempData["Warning"] = "No se pudo completar la acción.";
-            return RedirectToAction(nameof(Index));
+            if (await _service.ActivarAsync(id))
+                TempData["Success"] = "Operación completada.";
+            else
+                TempData["Warning"] = "No se pudo completar la acción.";
         }
-
-        var vm = MapearAForm(libro, EstadoRegistro.Activo);
-        if (!await _service.UpdateAsync(id, vm)) return NotFound();
-
-        TempData["Success"] = "Operación completada.";
-        return RedirectToAction(nameof(Index));
-    }
-
-    // POST
-    [Authorize(Roles = "Admin")]
-    [HttpPost("stock-minimo")]
-    [ValidateAntiForgeryToken]
-    public async Task<IActionResult> ActualizarStockMinimo(int stockMinimo, string? returnUrl = null)
-    {
-        if (stockMinimo < 0)
+        catch (DbUpdateException ex)
         {
-            if (EsPeticionAjax)
-                return BadRequest(new { message = "El stock mínimo no puede ser negativo." });
-
-            TempData["Warning"] = "El stock mínimo no puede ser negativo.";
+            TempData["Error"] = $"No se pudo activar: {ex.GetBaseException().Message}";
         }
-        else
-        {
-            await GuardarStockMinimoAsync(stockMinimo);
-            if (EsPeticionAjax)
-                return Ok(new { stockMinimo });
-
-            TempData["Success"] = $"Stock mínimo actualizado a {stockMinimo}.";
-        }
-
-        if (!string.IsNullOrWhiteSpace(returnUrl) && Url.IsLocalUrl(returnUrl))
-            return Redirect(returnUrl);
-
         return RedirectToAction(nameof(Index));
     }
 
@@ -272,6 +208,4 @@ public class LibrosController : Controller
         else TempData["Warning"] = "No se encontraron los libros seleccionados.";
         return RedirectToAction(nameof(Index));
     }
-
-    private sealed record StockMinimoConfig(int StockMinimo, DateTime ActualizadoEn);
 }

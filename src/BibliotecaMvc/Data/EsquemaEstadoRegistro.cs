@@ -49,5 +49,53 @@ public static class EsquemaEstadoRegistro
                 EXEC(N'CREATE UNIQUE INDEX [IX_Libros_Isbn] ON [dbo].[Libros] ([Isbn]) WHERE [Estado] <> 2');
             END
             """);
+
+        await db.Database.ExecuteSqlRawAsync("""
+            IF OBJECT_ID(N'dbo.PoliticasInventario', N'U') IS NULL
+                CREATE TABLE [dbo].[PoliticasInventario] (
+                    [Id] int NOT NULL PRIMARY KEY,
+                    [StockMinimo] int NOT NULL,
+                    [ActualizadoEn] datetime2 NOT NULL,
+                    [ActualizadoPor] nvarchar(256) NULL);
+
+            IF NOT EXISTS (SELECT 1 FROM [dbo].[PoliticasInventario] WHERE [Id] = 1)
+                INSERT INTO [dbo].[PoliticasInventario] ([Id], [StockMinimo], [ActualizadoEn])
+                VALUES (1, 10, SYSUTCDATETIME());
+            """);
+
+        // Stock mínimo por libro. Los libros existentes heredan el valor global que tenías.
+        await db.Database.ExecuteSqlRawAsync("""
+            IF COL_LENGTH(N'dbo.Libros', N'StockMinimo') IS NULL
+            BEGIN
+                DECLARE @min int = ISNULL((SELECT [StockMinimo] FROM [dbo].[PoliticasInventario] WHERE [Id] = 1), 10);
+                DECLARE @sql nvarchar(max) =
+                    N'ALTER TABLE [dbo].[Libros] ADD [StockMinimo] int NOT NULL CONSTRAINT [DF_Libros_StockMinimo] DEFAULT '
+                    + CAST(@min AS nvarchar(12));
+                EXEC(@sql);
+            END
+            """);
+
+        // CREATE OR ALTER TRIGGER
+        await db.Database.ExecuteSqlRawAsync("""
+            CREATE OR ALTER TRIGGER [dbo].[TR_Libros_MaxPorAutor] ON [dbo].[Libros]
+            AFTER INSERT, UPDATE
+            AS
+            BEGIN
+                SET NOCOUNT ON;
+
+                IF EXISTS (
+                    SELECT 1
+                    FROM [dbo].[Libros] l
+                    INNER JOIN (SELECT DISTINCT [AutorId] FROM inserted) i ON l.[AutorId] = i.[AutorId]
+                    WHERE l.[Estado] <> 2
+                    GROUP BY l.[AutorId]
+                    HAVING COUNT(*) > 5
+                )
+                BEGIN
+                    RAISERROR ('Se ha superado el máximo permitido de 5 libros por autor.', 16, 1);
+                    ROLLBACK TRANSACTION;
+                END
+            END
+            """);
     }
 }

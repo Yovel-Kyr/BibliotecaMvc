@@ -62,7 +62,7 @@
             <tbody>
             @foreach (var a in Model)
             {
-                <tr>
+                <tr class="@(esAdmin && a.Estado == EstadoRegistro.Inactivo ? "table-light text-muted" : "")">
                     @if (esAdmin)
                     {
                         <td>
@@ -77,13 +77,36 @@
                     <td>@a.FechaNacimiento?.ToString("dd/MM/yyyy")</td>
                     @if (esAdmin)
                     {
-                        <td><span class="@a.Estado.BadgeCss()">@a.Estado</span></td>
+                        <td>
+                            @if (a.Estado == EstadoRegistro.Inactivo)
+                            {
+                                <span class="badge bg-secondary-subtle text-secondary-emphasis border">
+                                    <i class="bi bi-pause-circle me-1"></i>Inactivo
+                                </span>
+                            }
+                            else
+                            {
+                                <span class="badge bg-success-subtle text-success-emphasis border">
+                                    <i class="bi bi-check-circle me-1"></i>Activo
+                                </span>
+                            }
+                        </td>
                     }
                     <td class="text-center"><span class="badge badge-book">@a.Libros.Count</span></td>
                     @if (esAdmin)
                     {
                         <td class="text-end text-nowrap">
                             <a class="btn btn-sm btn-outline-primary" asp-action="Edit" asp-route-id="@a.Id" title="Editar" aria-label="Editar"><i class="bi bi-pencil-square"></i></a>
+                            @if (a.Estado == EstadoRegistro.Inactivo)
+                            {
+                                <button type="button" class="btn btn-sm btn-outline-success"
+                                        data-bs-toggle="modal" data-bs-target="#confirmActivarModal"
+                                        data-url="@Url.Action("Activar", "Autores", new { id = a.Id })"
+                                        data-nombre="@a.Nombre"
+                                        title="Activar autor" aria-label="Activar autor">
+                                    <i class="bi bi-play-circle"></i>
+                                </button>
+                            }
                         </td>
                     }
                 </tr>
@@ -93,7 +116,43 @@
     </div>
 </div>
 
+@if (esAdmin)
+{
+    <div class="modal fade" id="confirmActivarModal" tabindex="-1" aria-labelledby="confirmActivarLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content biblio-modal">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="confirmActivarLabel">
+                        <i class="bi bi-check-circle-fill me-2 text-success"></i>Confirmar activación
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+                </div>
+                <div class="modal-body">
+                    ¿Confirmas activar <strong id="activarNombre"></strong>?
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button>
+                    <form id="formActivar" method="post" class="d-inline">
+                        @Html.AntiForgeryToken()
+                        <button type="submit" class="btn btn-success">
+                            <i class="bi bi-play-circle me-1"></i>Confirmar
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
 @section Scripts {
+    <script>
+        document.getElementById('confirmActivarModal')?.addEventListener('show.bs.modal', (event) => {
+            const btn = event.relatedTarget;
+            if (!btn) return;
+            document.getElementById('formActivar').action = btn.dataset.url;
+            document.getElementById('activarNombre').textContent = btn.dataset.nombre;
+        });
+    </script>
     <script>
         (() => {
             const zona = document.getElementById('zonaSeleccionados');

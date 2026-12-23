@@ -11,6 +11,7 @@ public class ApplicationDbContext : IdentityDbContext<IdentityUser>
 
     public DbSet<Autor> Autores => Set<Autor>();
     public DbSet<Libro> Libros => Set<Libro>();
+    public DbSet<PoliticaInventario> PoliticasInventario => Set<PoliticaInventario>();
     public DbSet<DisponibilidadApi> DisponibilidadApis => Set<DisponibilidadApi>();
     public DbSet<AjusteDisponibilidad> AjustesDisponibilidad => Set<AjusteDisponibilidad>();
 
@@ -24,6 +25,14 @@ public class ApplicationDbContext : IdentityDbContext<IdentityUser>
             e.Property(a => a.Nacionalidad).HasMaxLength(60).IsRequired();
 
             e.HasQueryFilter(a => a.Estado != EstadoRegistro.Eliminado);
+
+            e.ToTable(t => t.HasTrigger("TR_Autores"));
+        });
+
+        builder.Entity<PoliticaInventario>(e =>
+        {
+            e.Property(p => p.Id).ValueGeneratedNever();
+            e.Property(p => p.ActualizadoPor).HasMaxLength(256);
         });
 
         builder.Entity<AjusteDisponibilidad>(e =>
@@ -60,6 +69,7 @@ public class ApplicationDbContext : IdentityDbContext<IdentityUser>
             {
                 t.HasCheckConstraint("CK_Libros_Precio_Max10", "[Precio] >= 0 AND [Precio] <= 10");
                 t.HasCheckConstraint("CK_Libros_Stock_NoNegativo", "[Stock] >= 0");
+                t.HasTrigger("TR_Libros");
             });
         });
     }
