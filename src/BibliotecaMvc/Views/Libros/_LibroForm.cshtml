@@ -2,6 +2,7 @@
 @{
     var esAdmin = User.IsInRole("Admin");
     var stockMinimo = Model.StockMinimo ?? 10;
+    var precioMaximo = Model.PrecioMaximoVigente.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture);
 }
 
 <p class="form-note"><i class="bi bi-asterisk me-1"></i>Todos los campos son obligatorios.</p>
@@ -35,11 +36,22 @@
         <label asp-for="Precio" class="form-label required"></label>
         <div class="input-group">
             <span class="input-group-text">$</span>
-            <input asp-for="Precio" class="form-control" type="number" step="0.01" min="0" max="10" inputmode="decimal" placeholder="0.00" />
+            <input asp-for="Precio" class="form-control" type="number" step="0.01" min="0" max="@precioMaximo" inputmode="decimal" placeholder="0.00" />
         </div>
         <span asp-validation-for="Precio" class="text-danger"></span>
         <div class="pw-hint">Use punto como separador decimal (ej. 9.50).</div>
     </div>
+    @if (esAdmin)
+    {
+        <div class="col-md-6">
+            <label asp-for="PrecioMaximo" class="form-label"></label>
+            <div class="input-group">
+                <span class="input-group-text">$</span>
+                <input asp-for="PrecioMaximo" class="form-control" type="number" step="0.01" min="0.01" max="@ConfiguracionCatalogo.PrecioTopeAbsoluto" inputmode="decimal" />
+            </div>
+            <span asp-validation-for="PrecioMaximo" class="text-danger"></span>
+        </div>
+    }
     <div class="col-md-6">
         <label asp-for="Stock" class="form-label required"></label>
         <input asp-for="Stock" class="form-control" type="number" min="0" data-stock-minimo="@stockMinimo" inputmode="numeric" placeholder="0" />

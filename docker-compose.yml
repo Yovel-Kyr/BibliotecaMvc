@@ -24,16 +24,14 @@ services:
         condition: service_healthy
     ports:
       - "8080:8080"
-    volumes:
-      - jwt_data:/app/App_Data
     environment:
       ASPNETCORE_ENVIRONMENT: Production
       ConnectionStrings__DefaultConnection: Server=db,1433;Database=biblioteca;User Id=sa;Password=${DB_PASSWORD};TrustServerCertificate=True
       Seed__AdminEmail: ${ADMIN_EMAIL:-admin@biblioteca.local}
       Seed__AdminPassword: ${ADMIN_PASSWORD:?Define ADMIN_PASSWORD en el archivo .env}
+      Jwt__Key: ${JWT_KEY:?Define JWT_KEY en el archivo .env (minimo 32 bytes)}
       Swagger__Enabled: "true"
       UseHttpsRedirection: "false"
 
 volumes:
   mssqldata:
-  jwt_data:

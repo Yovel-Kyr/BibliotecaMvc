@@ -4,6 +4,7 @@ using BibliotecaMvc.Services;
 using BibliotecaMvc.ViewModels;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Microsoft.EntityFrameworkCore;
 
 namespace BibliotecaMvc.Controllers;
@@ -16,10 +17,12 @@ public class LibrosController : Controller
     private const int PageSize = 5;
     private readonly ILibroService _service;
     private readonly int _stockMinimoPorDefecto;
+    private readonly IConfiguracionCatalogoService _catalogo;
 
-    public LibrosController(ILibroService service, IConfiguration config)
+    public LibrosController(ILibroService service, IConfiguration config, IConfiguracionCatalogoService catalogo)
     {
         _service = service;
+        _catalogo = catalogo;
         _stockMinimoPorDefecto = config.StockMinimoPorDefecto();
     }
 
@@ -27,10 +30,56 @@ public class LibrosController : Controller
 
     private bool Visible(Libro? libro) => libro is not null && (EsAdmin || libro.Estado == EstadoRegistro.Activo);
 
-    private void ValidarLimites(decimal? precio, int? stock, int stockMinimo)
+    // Guarda el nuevo tope (solo Admin) y deja en el ViewModel el valor vigente.
+    // Devuelve true si se actualizó la configuración en BD.
+    private async Task<bool> AplicarPrecioMaximoAsync(LibroFormViewModel vm)
     {
-        if (precio.HasValue && precio.Value > 10m)
-            ModelState.AddModelError(nameof(LibroFormViewModel.Precio), "El precio no puede ser mayor a $10.00.");
+        const string campo = nameof(LibroFormViewModel.PrecioMaximo);
+        var vigente = await _catalogo.ObtenerPrecioMaximoAsync(HttpContext.RequestAborted);
+        var actualizado = false;
+
+        if (!EsAdmin)
+        {
+            // Se descarta el valor enviado y también sus errores de validación.
+            ModelState.Remove(campo);
+            vm.PrecioMaximo = null;
+        }
+        else if (ModelState.GetFieldValidationState(campo) != ModelValidationState.Invalid)
+        {
+            if (vm.PrecioMaximo is not { } nuevo)
+            {
+                // Campo vacío o ausente: se conserva el actual.
+                ModelState.Remove(campo);
+                vm.PrecioMaximo = vigente;
+            }
+            else if (decimal.Round(nuevo, 2) != nuevo)
+            {
+                ModelState.AddModelError(campo, "Use como máximo 2 decimales.");
+            }
+            else if (nuevo != vigente)
+            {
+                // El servicio persiste en BD y refresca IMemoryCache.
+                await _catalogo.ActualizarPrecioMaximoAsync(nuevo, HttpContext.RequestAborted);
+                vigente = nuevo;
+                actualizado = true;
+            }
+        }
+
+        vm.PrecioMaximoVigente = vigente;
+        return actualizado;
+    }
+
+    private void AvisarTopeSinGuardarLibro(bool topeActualizado, decimal precioMaximo)
+    {
+        if (topeActualizado)
+            TempData["Warning"] = $"El precio máximo se actualizó a ${precioMaximo:0.00}, pero el libro todavía no se ha guardado.";
+    }
+
+    private void ValidarLimites(decimal? precio, int? stock, int stockMinimo, decimal precioMaximo)
+    {
+        if (precio.HasValue && precio.Value > precioMaximo)
+            ModelState.AddModelError(nameof(LibroFormViewModel.Precio),
+                $"El precio no puede ser mayor a ${precioMaximo:0.00}.");
 
         if (stock.HasValue && stock.Value > stockMinimo)
             ModelState.AddModelError(nameof(LibroFormViewModel.Stock),
@@ -79,35 +128,44 @@ public class LibrosController : Controller
 
     // GET
     [HttpGet("crear")]
-    public async Task<IActionResult> Create() =>
-        View(new LibroFormViewModel
+    public async Task<IActionResult> Create()
+    {
+        var precioMaximo = await _catalogo.ObtenerPrecioMaximoAsync(HttpContext.RequestAborted);
+        return View(new LibroFormViewModel
         {
             StockMinimo = _stockMinimoPorDefecto,
+            PrecioMaximo = precioMaximo,
+            PrecioMaximoVigente = precioMaximo,
             Autores = await _service.AutoresSelectListAsync()
         });
+    }
 
     // POST
     [HttpPost("crear")]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Create(LibroFormViewModel vm)
     {
-        
         if (!EsAdmin) vm.StockMinimo = _stockMinimoPorDefecto;
         vm.StockMinimo ??= _stockMinimoPorDefecto;
+
+        // Antes de validar Precio, para que el nuevo tope aplique en este mismo guardado.
+        var topeActualizado = await AplicarPrecioMaximoAsync(vm);
 
         foreach (var (campo, mensaje) in await _service.ValidateBusinessRulesAsync(vm, null))
             ModelState.AddModelError(campo, mensaje);
 
-        ValidarLimites(vm.Precio, vm.Stock, vm.StockMinimo.Value);
+        ValidarLimites(vm.Precio, vm.Stock, vm.StockMinimo.Value, vm.PrecioMaximoVigente);
 
         if (!ModelState.IsValid)
         {
+            AvisarTopeSinGuardarLibro(topeActualizado, vm.PrecioMaximoVigente);
             vm.Autores = await _service.AutoresSelectListAsync(vm.AutorId);
             return View(vm);
         }
 
         var libro = await _service.CreateAsync(vm);
-        TempData["Success"] = $"Libro «{libro.Titulo}» creado correctamente.";
+        TempData["Success"] = $"Libro «{libro.Titulo}» creado correctamente."
+            + (topeActualizado ? $" Precio máximo actualizado a ${vm.PrecioMaximoVigente:0.00}." : "");
         return RedirectToAction(nameof(Details), new { id = libro.Id });
     }
 
@@ -120,6 +178,8 @@ public class LibrosController : Controller
 
         var vm = MapearAForm(libro!, libro!.Estado);
         vm.Autores = await _service.AutoresSelectListAsync(libro.AutorId);
+        vm.PrecioMaximoVigente = await _catalogo.ObtenerPrecioMaximoAsync(HttpContext.RequestAborted);
+        vm.PrecioMaximo = vm.PrecioMaximoVigente;
         return View(vm);
     }
 
@@ -133,24 +193,28 @@ public class LibrosController : Controller
         var actual = await _service.GetAsync(id);
         if (!Visible(actual)) return NotFound();
 
-        
         vm.Estado = actual!.Estado;
         if (!EsAdmin) vm.StockMinimo = actual.StockMinimo;
+
+        // Antes de validar Precio, para que el nuevo tope aplique en este mismo guardado.
+        var topeActualizado = await AplicarPrecioMaximoAsync(vm);
 
         foreach (var (campo, mensaje) in await _service.ValidateBusinessRulesAsync(vm, id))
             ModelState.AddModelError(campo, mensaje);
 
-        ValidarLimites(vm.Precio, vm.Stock, vm.StockMinimo ?? actual.StockMinimo);
+        ValidarLimites(vm.Precio, vm.Stock, vm.StockMinimo ?? actual.StockMinimo, vm.PrecioMaximoVigente);
 
         if (!ModelState.IsValid)
         {
+            AvisarTopeSinGuardarLibro(topeActualizado, vm.PrecioMaximoVigente);
             vm.Autores = await _service.AutoresSelectListAsync(vm.AutorId);
             return View(vm);
         }
 
         if (!await _service.UpdateAsync(id, vm)) return NotFound();
 
-        TempData["Success"] = "Libro actualizado correctamente.";
+        TempData["Success"] = "Libro actualizado correctamente."
+            + (topeActualizado ? $" Precio máximo actualizado a ${vm.PrecioMaximoVigente:0.00}." : "");
         return RedirectToAction(nameof(Details), new { id });
     }
 

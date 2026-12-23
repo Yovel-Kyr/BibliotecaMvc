@@ -3,3 +3,4 @@ obj/
 .vs/
 .env
 *.user
+**/App_Data/

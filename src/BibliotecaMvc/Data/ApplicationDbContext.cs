@@ -14,6 +14,7 @@ public class ApplicationDbContext : IdentityDbContext<IdentityUser>
     public DbSet<PoliticaInventario> PoliticasInventario => Set<PoliticaInventario>();
     public DbSet<DisponibilidadApi> DisponibilidadApis => Set<DisponibilidadApi>();
     public DbSet<AjusteDisponibilidad> AjustesDisponibilidad => Set<AjusteDisponibilidad>();
+    public DbSet<ConfiguracionCatalogo> ConfiguracionesCatalogo => Set<ConfiguracionCatalogo>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -33,6 +34,17 @@ public class ApplicationDbContext : IdentityDbContext<IdentityUser>
         {
             e.Property(p => p.Id).ValueGeneratedNever();
             e.Property(p => p.ActualizadoPor).HasMaxLength(256);
+        });
+
+        builder.Entity<ConfiguracionCatalogo>(e =>
+        {
+            e.Property(c => c.Id).ValueGeneratedNever();
+            e.Property(c => c.PrecioMaximoLibro)
+             .HasPrecision(18, 2)
+             .HasDefaultValue(ConfiguracionCatalogo.PrecioMaximoPorDefecto);
+
+            e.ToTable(t => t.HasCheckConstraint(
+                "CK_ConfiguracionesCatalogo_PrecioMaximo", "[PrecioMaximoLibro] > 0"));
         });
 
         builder.Entity<AjusteDisponibilidad>(e =>
@@ -67,7 +79,7 @@ public class ApplicationDbContext : IdentityDbContext<IdentityUser>
 
             e.ToTable(t =>
             {
-                t.HasCheckConstraint("CK_Libros_Precio_Max10", "[Precio] >= 0 AND [Precio] <= 10");
+                t.HasCheckConstraint("CK_Libros_Precio_NoNegativo", "[Precio] >= 0");
                 t.HasCheckConstraint("CK_Libros_Stock_NoNegativo", "[Stock] >= 0");
                 t.HasTrigger("TR_Libros");
             });

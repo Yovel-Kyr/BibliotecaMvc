@@ -23,7 +23,7 @@ public class LibroInput
     public int? AnioPublicacion { get; set; } = DateTime.Today.Year;
 
     [Required(ErrorMessage = "El precio es obligatorio.")]
-    [Range(0.01, 100000, ErrorMessage = "El precio debe estar entre 0.01 y 100000.")]
+    [Range(0.01, ConfiguracionCatalogo.PrecioTopeAbsoluto, ErrorMessage = "El precio debe estar entre 0.01 y 100000.")]
     [DataType(DataType.Currency)]
     public decimal? Precio { get; set; }
 
@@ -49,4 +49,14 @@ public class LibroFormViewModel : LibroInput
 
     [BindNever, ValidateNever]
     public SelectList? Autores { get; set; }
+
+    // Solo lo aplica un Admin; en el resto de usuarios se ignora.
+    [Range(0.01, ConfiguracionCatalogo.PrecioTopeAbsoluto,
+        ErrorMessage = "El precio máximo debe estar entre 0.01 y 100000.")]
+    [Display(Name = "Precio máximo")]
+    public decimal? PrecioMaximo { get; set; }
+
+    // Valor guardado en BD: nunca se toma del formulario.
+    [BindNever, ValidateNever]
+    public decimal PrecioMaximoVigente { get; set; }
 }

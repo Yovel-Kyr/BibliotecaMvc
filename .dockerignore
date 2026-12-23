@@ -5,3 +5,4 @@
 .env
 *.md
 **/.vs/
+**/App_Data/

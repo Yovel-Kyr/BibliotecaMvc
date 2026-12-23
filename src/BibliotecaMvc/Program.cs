@@ -99,6 +99,7 @@ builder.Services.AddAuthentication()
 
 builder.Services.AddScoped<ILibroService, LibroService>();
 builder.Services.AddScoped<StockMinimoService>();
+builder.Services.AddScoped<IConfiguracionCatalogoService, ConfiguracionCatalogoService>();
 
 // ---- Disponibilidad horaria ----
 var zonaHoraria = TimeZoneInfo.FindSystemTimeZoneById(
@@ -241,6 +242,7 @@ using (var scope = app.Services.CreateScope())
     if (db.Database.GetMigrations().Any()) await db.Database.MigrateAsync();
     else await db.Database.EnsureCreatedAsync();
     await EsquemaEstadoRegistro.AplicarAsync(db);
+    await EsquemaConfiguracionCatalogo.AplicarAsync(db);
     await DbSeeder.SeedAsync(scope.ServiceProvider, app.Configuration, app.Logger);
     await DisponibilidadInicializador.InicializarAsync(scope.ServiceProvider);
 }

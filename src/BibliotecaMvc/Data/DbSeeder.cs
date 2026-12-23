@@ -33,6 +33,12 @@ public static class DbSeeder
                 string.Join("; ", result.Errors.Select(e => e.Description)));
         }
 
+        if (!await db.ConfiguracionesCatalogo.AnyAsync(c => c.Id == ConfiguracionCatalogo.IdUnico))
+        {
+            db.ConfiguracionesCatalogo.Add(new ConfiguracionCatalogo());
+            await db.SaveChangesAsync();
+        }
+
         if (!await db.Autores.AnyAsync())
         {
             var garcia = new Autor { Nombre = "Gabriel García Márquez", Nacionalidad = "Colombia", FechaNacimiento = new DateOnly(1927, 3, 6) };

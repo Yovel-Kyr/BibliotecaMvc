@@ -12,7 +12,23 @@ $(function () {
         () => `El stock no puede superar el stock mínimo ${limite()}.`);
 
     $stock.rules('add', { maxstockminimo: true });
-    $('#Precio').rules('add', { messages: { max: 'El precio máximo permitido es $10.00.' } });
+    const $precio = $('#Precio');
+    const $maximo = $('#PrecioMaximo'); // solo existe para Admin
+    const vigente = $precio.attr('max');
+
+    const precioMaximo = () => {
+        const valor = Number($maximo.val());
+        return valor >= 0.01 && valor <= 100000 ? valor.toFixed(2) : vigente;
+    };
+
+    $precio.rules('add', { messages: { max: () => `El precio máximo permitido es $${precioMaximo()}.` } });
+
+    $maximo.on('input', () => {
+        const tope = precioMaximo();
+        $precio.attr('max', tope);
+        $('#precioMaximoTexto').text(tope);
+        if ($precio.val()) $precio.valid();
+    });
 
     $minimo.on('input', () => $stock.valid());
 });

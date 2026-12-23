@@ -17,10 +17,12 @@ public class LibrosApiController : ControllerBase
 {
     private readonly ILibroService _service;
     private readonly int _stockMinimoPorDefecto;
+    private readonly IConfiguracionCatalogoService _catalogo;
 
-    public LibrosApiController(ILibroService service, IConfiguration config)
+    public LibrosApiController(ILibroService service, IConfiguration config, IConfiguracionCatalogoService catalogo)
     {
         _service = service;
+        _catalogo = catalogo;
         _stockMinimoPorDefecto = config.StockMinimoPorDefecto();
     }
 
@@ -29,10 +31,12 @@ public class LibrosApiController : ControllerBase
     private static LibroDto ToDto(Libro l) =>
         new(l.Id, l.Titulo, l.Isbn, l.AnioPublicacion, l.Precio, l.Stock, l.StockMinimo, l.AutorId, l.Autor?.Nombre ?? "", l.Estado);
 
-    private void ValidarLimites(LibroInput input, int stockMinimo)
+    private async Task ValidarLimitesAsync(LibroInput input, int stockMinimo)
     {
-        if (input.Precio > 10m)
-            ModelState.AddModelError(nameof(LibroInput.Precio), "El precio no puede ser mayor a $10.00.");
+        var precioMaximo = await _catalogo.ObtenerPrecioMaximoAsync(HttpContext.RequestAborted);
+        if (input.Precio > precioMaximo)
+            ModelState.AddModelError(nameof(LibroInput.Precio),
+                $"El precio no puede ser mayor a ${precioMaximo:0.00}.");
 
         if (input.Stock > stockMinimo)
             ModelState.AddModelError(nameof(LibroInput.Stock),
@@ -67,7 +71,7 @@ public class LibrosApiController : ControllerBase
 
         var errors = await _service.ValidateBusinessRulesAsync(input, null);
         foreach (var (k, v) in errors) ModelState.AddModelError(k, v);
-        ValidarLimites(input, input.StockMinimo.Value);
+        await ValidarLimitesAsync(input, input.StockMinimo.Value);
 
         if (!ModelState.IsValid)
             return ValidationProblem(title: "Uno o más campos no son válidos.", modelStateDictionary: ModelState); // 400 application/problem+json
@@ -93,7 +97,7 @@ public class LibrosApiController : ControllerBase
 
         var errors = await _service.ValidateBusinessRulesAsync(input, id);
         foreach (var (k, v) in errors) ModelState.AddModelError(k, v);
-        ValidarLimites(input, input.StockMinimo ?? actual.StockMinimo);
+        await ValidarLimitesAsync(input, input.StockMinimo ?? actual.StockMinimo);
 
         if (!ModelState.IsValid)
             return ValidationProblem(title: "Uno o más campos no son válidos.", modelStateDictionary: ModelState);
