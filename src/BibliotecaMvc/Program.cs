@@ -1,10 +1,13 @@
 using System.Globalization;
 using System.Text;
+using System.Threading.RateLimiting;
 using BibliotecaMvc.Data;
 using BibliotecaMvc.Disponibilidad;
 using BibliotecaMvc.Localization;
+using BibliotecaMvc.Models;
 using BibliotecaMvc.Security;
 using BibliotecaMvc.Services;
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Identity;
@@ -25,7 +28,7 @@ if (string.IsNullOrWhiteSpace(connectionString))
 builder.Services.AddDbContext<ApplicationDbContext>(o => o.UseSqlServer(connectionString));
 
 builder.Services
-    .AddIdentity<IdentityUser, IdentityRole>(o =>
+    .AddIdentity<ApplicationUser, IdentityRole>(o =>
     {
         o.Password.RequiredLength = 8;
         o.User.RequireUniqueEmail = true;
@@ -41,8 +44,13 @@ var cookieSegura = JwtSettings.PoliticaSegura(builder.Configuration, builder.Env
 builder.Services.AddAntiforgery(o =>
 {
     o.Cookie.HttpOnly = true;
-    // SameAsRequest: con Always, antiforgery lanza una excepción si la petición llega por HTTP.
-    o.Cookie.SecurePolicy = CookieSecurePolicy.SameAsRequest;
+    o.Cookie.SecurePolicy = cookieSegura;
+});
+
+builder.Services.Configure<CookieTempDataProviderOptions>(o =>
+{
+    o.Cookie.HttpOnly = true;
+    o.Cookie.SecurePolicy = cookieSegura;
 });
 
 builder.Services.ConfigureApplicationCookie(o =>
@@ -52,8 +60,24 @@ builder.Services.ConfigureApplicationCookie(o =>
     o.Cookie.HttpOnly = true;
     o.Cookie.SameSite = SameSiteMode.Lax;
     o.Cookie.SecurePolicy = cookieSegura;
-    o.ExpireTimeSpan = TimeSpan.FromHours(8);
+    o.ExpireTimeSpan = SesionConstantes.DuracionCookie;
     o.SlidingExpiration = true;
+
+    
+    var validarSello = o.Events.OnValidatePrincipal;
+    o.Events.OnValidatePrincipal = async ctx =>
+    {
+        var revocacion = ctx.HttpContext.RequestServices.GetRequiredService<ITokenRevocationService>();
+        if (!ctx.Properties.Items.TryGetValue(SesionConstantes.Sid, out var sid)
+            || string.IsNullOrEmpty(sid)
+            || await revocacion.IsRevokedAsync(sid, ctx.HttpContext.RequestAborted))
+        {
+            ctx.RejectPrincipal();
+            return;
+        }
+
+        await validarSello(ctx);
+    };
 
     o.Events.OnRedirectToLogin = ctx =>
     {
@@ -72,8 +96,29 @@ builder.Services.ConfigureApplicationCookie(o =>
 var jwt = JwtSettings.Load(builder.Configuration);
 builder.Services.AddSingleton(jwt);
 builder.Services.AddSingleton<IJwtTokenService, JwtTokenService>();
+builder.Services.AddSingleton<ITokenRevocationService, MemoryTokenRevocationService>();
+builder.Services.AddScoped<ISesionWeb, SesionWeb>();
 
-builder.Services.AddAuthentication()
+
+builder.Services.AddAuthentication(o =>
+    {
+        o.DefaultAuthenticateScheme = SesionConstantes.EsquemaHibrido;
+        o.DefaultChallengeScheme = SesionConstantes.EsquemaHibrido;
+        o.DefaultForbidScheme = SesionConstantes.EsquemaHibrido;
+    })
+    .AddPolicyScheme(SesionConstantes.EsquemaHibrido, null, o =>
+        o.ForwardDefaultSelector = ctx =>
+        {
+            if (!ctx.Request.Path.StartsWithSegments("/api")) return IdentityConstants.ApplicationScheme;
+
+            var conBearer = ctx.Request.Headers.Authorization.ToString()
+                .StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase);
+            var soloToken = ctx.Request.Cookies.ContainsKey(JwtSettings.CookieName)
+                && !ctx.Request.Cookies.ContainsKey(".AspNetCore." + IdentityConstants.ApplicationScheme);
+            return conBearer || soloToken
+                ? JwtBearerDefaults.AuthenticationScheme
+                : IdentityConstants.ApplicationScheme;
+        })
     .AddJwtBearer(JwtBearerDefaults.AuthenticationScheme, o =>
     {
         o.MapInboundClaims = false;
@@ -98,10 +143,24 @@ builder.Services.AddAuthentication()
         {
             OnMessageReceived = ctx =>
             {
-                if (string.IsNullOrEmpty(ctx.Token) &&
+                if (string.IsNullOrEmpty(ctx.Request.Headers.Authorization) &&
                     ctx.Request.Cookies.TryGetValue(JwtSettings.CookieName, out var t))
                     ctx.Token = t;
                 return Task.CompletedTask;
+            },
+            OnTokenValidated = async ctx =>
+            {
+                var revocacion = ctx.HttpContext.RequestServices.GetRequiredService<ITokenRevocationService>();
+                var jti = ctx.Principal?.FindFirst("jti")?.Value;
+                var sid = ctx.Principal?.FindFirst(SesionConstantes.Sid)?.Value;
+                var ct = ctx.HttpContext.RequestAborted;
+
+                if (string.IsNullOrEmpty(jti)
+                    || await revocacion.IsRevokedAsync(jti, ct)
+                    || (sid is not null && await revocacion.IsRevokedAsync(sid, ct)))
+                {
+                    ctx.Fail("Token revocado.");
+                }
             }
         };
     });
@@ -149,6 +208,36 @@ builder.Services.AddControllersWithViews(o =>
         };
     });
 
+// ---- Límite de intentos del login ----
+var intentosPorMinuto = Math.Max(1, builder.Configuration.GetValue("RateLimiting:LoginPorMinuto", 5));
+builder.Services.AddRateLimiter(o =>
+{
+    o.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    o.OnRejected = async (ctx, ct) =>
+    {
+        ctx.HttpContext.RequestServices.GetRequiredService<ILoggerFactory>()
+            .CreateLogger("Auditoria.Autenticacion")
+            .LogWarning("Límite de intentos superado en {Ruta}. IP {Ip}.",
+                ctx.HttpContext.Request.Path, ctx.HttpContext.Connection.RemoteIpAddress);
+
+        await ctx.HttpContext.Response.WriteAsJsonAsync(
+            new ProblemDetails
+            {
+                Title = "Demasiados intentos. Espera un minuto.",
+                Status = StatusCodes.Status429TooManyRequests
+            },
+            options: null, contentType: "application/problem+json", cancellationToken: ct);
+    };
+    o.AddPolicy(SesionConstantes.PoliticaLogin, http => RateLimitPartition.GetFixedWindowLimiter(
+        http.Connection.RemoteIpAddress?.ToString() ?? "desconocida",
+        _ => new FixedWindowRateLimiterOptions
+        {
+            PermitLimit = intentosPorMinuto,
+            Window = TimeSpan.FromMinutes(1),
+            QueueLimit = 0
+        }));
+});
+
 // ---- Swagger ----
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen(o =>
@@ -192,13 +281,8 @@ builder.Services.Configure<ForwardedHeadersOptions>(o =>
 
 builder.Services.AddAuthorization(options =>
 {
-    options.AddPolicy("AdminApiOApp", policy =>
-    {
-        policy.AddAuthenticationSchemes(
-            JwtBearerDefaults.AuthenticationScheme,
-            IdentityConstants.ApplicationScheme);
-        policy.RequireRole("Admin");
-    });
+    
+    options.AddPolicy("AdminApiOApp", policy => policy.RequireRole("Admin"));
 });
 
 var app = builder.Build();
@@ -217,16 +301,6 @@ if (app.Configuration.GetValue("UseHttpsRedirection", true))
 
 app.UseStaticFiles();
 
-if (app.Environment.IsDevelopment() || app.Configuration.GetValue<bool>("Swagger:Enabled"))
-{
-    app.UseSwagger();
-    app.UseSwaggerUI(o =>
-    {
-        o.SwaggerEndpoint("/swagger/v1/swagger.json", "Biblioteca API v1");
-        o.RoutePrefix = "swagger";
-    });
-}
-
 app.UseWhen(ctx => !ctx.Request.Path.StartsWithSegments("/api"),
     branch => branch.UseStatusCodePagesWithReExecute("/Home/Status", "?code={0}"));
 
@@ -237,7 +311,29 @@ app.UseRequestLocalization(new RequestLocalizationOptions()
 
 app.UseRouting();
 app.UseAuthentication();
+app.UseRateLimiter();
 app.UseAuthorization();
+
+if (app.Environment.IsDevelopment() || app.Configuration.GetValue<bool>("Swagger:Enabled"))
+{
+    if (!app.Environment.IsDevelopment() && app.Configuration.GetValue("Swagger:RequireAdmin", true))
+    {
+        app.UseWhen(ctx => ctx.Request.Path.StartsWithSegments("/swagger"), rama => rama.Use(async (ctx, next) =>
+        {
+            var sesion = await ctx.AuthenticateAsync(IdentityConstants.ApplicationScheme);
+            if (!sesion.Succeeded) await ctx.ChallengeAsync(IdentityConstants.ApplicationScheme);
+            else if (!sesion.Principal.IsInRole("Admin")) await ctx.ForbidAsync(IdentityConstants.ApplicationScheme);
+            else await next(ctx);
+        }));
+    }
+
+    app.UseSwagger();
+    app.UseSwaggerUI(o =>
+    {
+        o.SwaggerEndpoint("/swagger/v1/swagger.json", "Biblioteca API v1");
+        o.RoutePrefix = "swagger";
+    });
+}
 
 app.MapHealthChecks("/health");
 app.MapHealthChecks("/health/live", new() { Predicate = _ => false });
@@ -248,10 +344,7 @@ app.MapControllers();
 using (var scope = app.Services.CreateScope())
 {
     var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
-    if (db.Database.GetMigrations().Any()) await db.Database.MigrateAsync();
-    else await db.Database.EnsureCreatedAsync();
-    await EsquemaEstadoRegistro.AplicarAsync(db);
-    await EsquemaConfiguracionCatalogo.AplicarAsync(db);
+    await InicializadorBaseDatos.AplicarAsync(db);
     await DbSeeder.SeedAsync(scope.ServiceProvider, app.Configuration, app.Logger);
     await DisponibilidadInicializador.InicializarAsync(scope.ServiceProvider);
 }

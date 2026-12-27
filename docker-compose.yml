@@ -32,6 +32,8 @@ services:
       Jwt__Key: ${JWT_KEY:-}
       Swagger__Enabled: "true"
       UseHttpsRedirection: "false"
+      
+      Cookies__RequireHttps: "false"
 
 volumes:
   mssqldata:

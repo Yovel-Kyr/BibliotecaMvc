@@ -10,7 +10,19 @@
     var r = Model.Resultado;
     var autenticado = User.Identity?.IsAuthenticated == true;
     var esAdmin = User.IsInRole("Admin");
-    var saludo = autenticado ? $"Hola, {User.Identity!.Name!.Split('@')[0]}" : "Bienvenido a la biblioteca";
+
+    var nombreClaim = User.FindFirst("NombreCompleto")?.Value
+        ?? User.FindFirst("nombre_completo")?.Value
+        ?? User.FindFirst(System.Security.Claims.ClaimTypes.GivenName)?.Value;
+
+    var nombreRespaldo = User.Identity?.Name?.Split('@')[0];
+    var nombreMostrar = !string.IsNullOrWhiteSpace(nombreClaim) ? nombreClaim.Trim() : nombreRespaldo;
+
+    var saludo = !autenticado
+        ? "Bienvenido a la biblioteca"
+        : esAdmin
+            ? "Hola Administrador"
+            : $"Hola, {nombreMostrar}";
 }
 
 <section class="banner mb-4 flex items-center justify-between gap-6 px-6 py-8 sm:px-10">

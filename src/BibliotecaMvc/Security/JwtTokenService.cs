@@ -1,14 +1,14 @@
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using System.Text;
-using Microsoft.AspNetCore.Identity;
+using BibliotecaMvc.Models;
 using Microsoft.IdentityModel.Tokens;
 
 namespace BibliotecaMvc.Security;
 
 public interface IJwtTokenService
 {
-    (string Token, DateTime ExpiresAtUtc) Create(IdentityUser user, IEnumerable<string> roles);
+    (string Token, DateTime ExpiresAtUtc) Create(ApplicationUser user, IEnumerable<string> roles, string sessionId);
 }
 
 public sealed class JwtTokenService : IJwtTokenService
@@ -18,7 +18,7 @@ public sealed class JwtTokenService : IJwtTokenService
 
     public JwtTokenService(JwtSettings s, TimeProvider time) => (_s, _time) = (s, time);
 
-    public (string Token, DateTime ExpiresAtUtc) Create(IdentityUser user, IEnumerable<string> roles)
+    public (string Token, DateTime ExpiresAtUtc) Create(ApplicationUser user, IEnumerable<string> roles, string sessionId)
     {
         var now = _time.GetUtcNow().UtcDateTime;
         var expires = now.AddMinutes(_s.ExpirationMinutes);
@@ -27,7 +27,8 @@ public sealed class JwtTokenService : IJwtTokenService
         {
             new(JwtRegisteredClaimNames.Sub, user.Id),
             new(JwtRegisteredClaimNames.Email, user.Email ?? ""),
-            new(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString()),
+            new(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString("N")),
+            new(SesionConstantes.Sid, sessionId),
             new("name", user.UserName ?? user.Email ?? "")
         };
         claims.AddRange(roles.Select(r => new Claim("role", r)));

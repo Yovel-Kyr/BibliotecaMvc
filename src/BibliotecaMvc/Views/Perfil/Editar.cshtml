@@ -1,0 +1,155 @@
+@model EditarPerfilViewModel
+@{
+    ViewData["Title"] = "Editar perfil";
+    var actual = Model.Actual!;
+    var campoObjetivo = Context.Request.Query["campo"].ToString();
+}
+
+<div class="mx-auto max-w-3xl py-2">
+    <div class="panel overflow-hidden">
+        <div class="banner !rounded-none px-6 py-4">
+            <div class="flex items-center gap-3">
+                <span class="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-white/15 text-2xl">
+                    <i class="bi bi-person-gear"></i>
+                </span>
+                <div>
+                    <h1 class="text-xl font-bold leading-tight">Editar perfil</h1>
+                    <p class="text-xs text-white/85">Los campos con * son obligatorios.</p>
+                </div>
+            </div>
+        </div>
+
+        <form asp-action="Editar" method="post" enctype="multipart/form-data" id="formPerfil" class="space-y-4 p-5">
+            <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+
+            <fieldset class="rounded-2xl border border-[var(--linea)] bg-[var(--campo)]/60 p-4" data-campo-box="Foto">
+                <legend class="px-1 text-sm font-semibold">Foto de perfil</legend>
+
+                <div class="flex flex-col gap-4 sm:flex-row sm:items-center">
+                    <div class="flex shrink-0 flex-col items-center gap-2">
+                        <div class="avatar-xl" id="vistaPrevia"><partial name="_Avatar" model="actual" /></div>
+                        <label for="Archivo" class="btn btn-sm btn-outline-secondary cursor-pointer">
+                            <i class="bi bi-camera"></i>Buscar foto
+                        </label>
+                        <input type="file" id="Archivo" name="Archivo" class="sr-only"
+                               accept="image/jpeg,image/png,image/webp" data-max="@AvatarImagen.TamanoMaximoBytes" />
+                    </div>
+
+                    <div class="min-w-0 flex-1 space-y-2">
+                        <div class="flex flex-wrap items-center gap-2">
+                            @foreach (var p in AvatarPresets.Todos)
+                            {
+                                <label class="avatar-opcion cursor-pointer" title="@p.Nombre">
+                                    <input type="radio" name="Preset" value="@p.Clave" data-icono="@p.Icono" class="sr-only"
+                                           checked="@(Model.Preset == p.Clave)" />
+                                    <span class="avatar avatar-@p.Clave" aria-hidden="true">
+                                        @if (p.Icono is null)
+                                        {
+                                            @actual.Inicial
+                                        }
+                                        else
+                                        {
+                                            <i class="bi @p.Icono"></i>
+                                        }
+                                    </span>
+                                    <span class="sr-only">@p.Nombre</span>
+                                </label>
+                            }
+                        </div>
+                        <p class="pw-hint text-xs">
+                            Elige un estilo o usa <strong>Buscar foto</strong> (JPG, PNG o WEBP, máx. 1 MB).
+                            <span id="nombreArchivoFoto" class="ml-1 font-medium text-[var(--texto)]"></span>
+                        </p>
+                        <span asp-validation-for="Preset" class="text-danger"></span>
+                        <span asp-validation-for="Archivo" class="text-danger"></span>
+                    </div>
+                </div>
+            </fieldset>
+
+            <div class="grid gap-3 sm:grid-cols-2">
+                <div data-campo-box="NombreCompleto">
+                    <label asp-for="NombreCompleto" class="form-label required"></label>
+                    <input asp-for="NombreCompleto" class="form-control" autocomplete="name" />
+                    <span asp-validation-for="NombreCompleto" class="text-danger"></span>
+                </div>
+                <div data-campo-box="Telefono">
+                    <label asp-for="Telefono" class="form-label"></label>
+                    <input asp-for="Telefono" type="tel" class="form-control" autocomplete="tel" maxlength="20" />
+                    <span asp-validation-for="Telefono" class="text-danger"></span>
+                </div>
+                <div class="sm:col-span-2" data-campo-box="AcercaDe">
+                    <label asp-for="AcercaDe" class="form-label"></label>
+                    <textarea asp-for="AcercaDe" class="form-control" rows="2" maxlength="@ApplicationUser.AcercaDeMaximo"></textarea>
+                    <span asp-validation-for="AcercaDe" class="text-danger"></span>
+                </div>
+            </div>
+
+            <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+                <button type="button" id="btnMostrarTodos" class="btn btn-sm btn-outline-secondary hidden">
+                    <i class="bi bi-grid"></i>Mostrar todos los campos
+                </button>
+                <div class="ml-auto flex flex-wrap gap-2">
+                    <a class="btn btn-outline-secondary" asp-action="Index">Cancelar</a>
+                    <button type="submit" class="btn btn-primary"><i class="bi bi-save"></i>Guardar cambios</button>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        (function () {
+            const inputArchivo = document.getElementById('Archivo');
+            const etiquetaArchivo = document.getElementById('nombreArchivoFoto');
+            const vistaPrevia = document.getElementById('vistaPrevia');
+            if (inputArchivo && vistaPrevia) {
+                let objectUrlActual = null;
+                inputArchivo.addEventListener('change', function () {
+                    const archivo = this.files && this.files[0];
+                    if (!archivo) {
+                        if (etiquetaArchivo) etiquetaArchivo.textContent = '';
+                        return;
+                    }
+                    if (etiquetaArchivo) etiquetaArchivo.textContent = '· ' + archivo.name;
+
+                    if (objectUrlActual) URL.revokeObjectURL(objectUrlActual);
+                    objectUrlActual = URL.createObjectURL(archivo);
+                    vistaPrevia.innerHTML = '<span class="avatar avatar-foto"><img src="' + objectUrlActual + '" alt="" /></span>';
+                });
+            }
+
+            const campoObjetivo = @Json.Serialize(campoObjetivo);
+            const boxes = Array.from(document.querySelectorAll('[data-campo-box]'));
+            const btnTodos = document.getElementById('btnMostrarTodos');
+
+            if (campoObjetivo && boxes.some(b => b.dataset.campoBox === campoObjetivo)) {
+                boxes.forEach(box => {
+                    const coincide = box.dataset.campoBox === campoObjetivo;
+                    box.classList.toggle('hidden', !coincide);
+                    if (coincide) {
+                        box.classList.add('ring-2', 'ring-[var(--marca)]', 'rounded-xl', 'p-2');
+                        const control = box.querySelector('input:not([type="hidden"]):not([type="radio"]), textarea');
+                        if (control) {
+                            control.focus();
+                            if (typeof control.setSelectionRange === 'function' && control.type !== 'file') {
+                                const len = control.value.length;
+                                control.setSelectionRange(len, len);
+                            }
+                        }
+                    }
+                });
+                if (btnTodos) {
+                    btnTodos.classList.remove('hidden');
+                    btnTodos.addEventListener('click', function () {
+                        boxes.forEach(box => {
+                            box.classList.remove('hidden', 'ring-2', 'ring-[var(--marca)]', 'p-2');
+                        });
+                        btnTodos.classList.add('hidden');
+                    });
+                }
+            }
+        })();
+    </script>
+}

@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using BibliotecaMvc.Models;
 
 namespace BibliotecaMvc.ViewModels;
 
@@ -20,6 +21,11 @@ public class LoginViewModel
 
 public class RegisterViewModel
 {
+    [Required(ErrorMessage = "El nombre completo es obligatorio.")]
+    [StringLength(ApplicationUser.NombreMaximo, MinimumLength = 2, ErrorMessage = "El nombre debe tener entre 2 y 100 caracteres.")]
+    [Display(Name = "Nombre completo")]
+    public string NombreCompleto { get; set; } = string.Empty;
+
     [Required(ErrorMessage = "El correo electrónico es obligatorio.")]
     [EmailAddress(ErrorMessage = "Ingrese un correo electrónico válido (ejemplo: nombre@correo.com).")]
     [StringLength(100, ErrorMessage = "El correo no puede superar los 100 caracteres.")]

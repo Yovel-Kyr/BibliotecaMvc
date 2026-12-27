@@ -1,4 +1,4 @@
-// Comportamiento de la interfaz (sustituye a bootstrap.bundle.js).
+// Comportamiento de la interfaz
 (function () {
     var raiz = document.documentElement;
     var guardar = function (clave, valor) { try { localStorage.setItem(clave, valor); } catch (e) { } };
@@ -98,7 +98,7 @@
         return li;
     }
 
-    // Se actualizan los elementos existentes: si se recrearan, el menú se cerraría al pulsar.
+    
     function marcarLeidos(ids) {
         avisos.forEach(function (a) { if (ids.includes(a.id)) a.leido = true; });
         Array.from(lista.children).forEach(function (li) {
@@ -111,7 +111,6 @@
     function registrarAviso(mensaje) {
         var id = hash(mensaje);
         var previo = avisos.find(function (a) { return a.id === id; });
-        // Volver con "atrás" repite el HTML: no convierte en nuevo lo que ya se leyó.
         if (previo && desdeHistorial) return;
 
         var aviso = { id: id, texto: mensaje, leido: false };
@@ -172,7 +171,7 @@
 
         var cerrar = ev.target.closest('[data-modal-close]');
         if (cerrar) cerrar.closest('dialog').close();
-        if (ev.target.tagName === 'DIALOG') ev.target.close(); // clic en el fondo
+        if (ev.target.tagName === 'DIALOG') ev.target.close();
 
         var pestana = ev.target.closest('[data-bs-toggle="tab"]');
         if (pestana) {
@@ -215,7 +214,6 @@
         var sincronizar = raiz.dataset.vista !== vista;
 
         raiz.dataset.vista = vista;
-        // Las casillas de la vista oculta se deshabilitan para no enviar ni contar ids repetidos.
         document.querySelectorAll(actual + ' .chk-fila').forEach(function (c) {
             c.disabled = false;
             if (sincronizar) c.checked = marcados.has(c.value);

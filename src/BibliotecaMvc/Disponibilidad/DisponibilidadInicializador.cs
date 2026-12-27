@@ -10,7 +10,7 @@ public static class DisponibilidadInicializador
     {
         var db = sp.GetRequiredService<ApplicationDbContext>();
 
-        if (db.Database.IsSqlServer() && !db.Database.GetMigrations().Any())
+        if (db.Database.IsSqlServer())
             await db.Database.ExecuteSqlRawAsync("""
                 IF OBJECT_ID(N'dbo.DisponibilidadApis', N'U') IS NULL
                 BEGIN

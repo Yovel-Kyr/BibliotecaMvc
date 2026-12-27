@@ -9,8 +9,8 @@
 <dialog id="confirmBulkModal" class="modal" aria-labelledby="confirmBulkLabel">
     <h2 class="modal-title" id="confirmBulkLabel">Confirmar eliminación</h2>
     <ul class="flex flex-col gap-2">
-        <li id="bulkProcesables" class="d-none">¿Seguro que deseas eliminar <strong id="nProcesables">0</strong> seleccionado(s)?</li>
-        <li id="bulkOmitidos" class="d-none text-muted"><strong id="nOmitidos">0</strong> no se procesarán porque tienen registros asociados.</li>
+        <li id="bulkProcesables" class="hidden">¿Seguro que deseas eliminar <strong id="nProcesables">0</strong> seleccionado(s)?</li>
+        <li id="bulkOmitidos" class="hidden text-muted"><strong id="nOmitidos">0</strong> no se procesarán porque tienen registros asociados.</li>
     </ul>
     <div class="modal-footer">
         <button type="button" class="btn btn-outline-secondary" data-modal-close>Cancelar</button>
@@ -30,11 +30,21 @@
 
         function mostrar(idItem, idNum, n) {
             document.getElementById(idNum).textContent = n;
-            document.getElementById(idItem).classList.toggle('d-none', n === 0);
+            document.getElementById(idItem).classList.toggle('hidden', n === 0);
+        }
+
+        function resaltarContenedor(chk) {
+            var fila = chk.closest('tr');
+            if (fila) fila.classList.toggle('fila-seleccionada', chk.checked);
+
+            var tarjeta = chk.closest('article');
+            if (tarjeta) tarjeta.classList.toggle('tarjeta-seleccionada', chk.checked);
         }
 
         function actualizar() {
             var todas = filas();
+            todas.forEach(resaltarContenedor);
+
             var sel = todas.filter(function (c) { return c.checked; });
             var omitidos = sel.filter(function (c) { return c.dataset.omitir === '1'; }).length;
 

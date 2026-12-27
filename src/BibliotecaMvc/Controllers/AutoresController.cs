@@ -1,6 +1,6 @@
 using BibliotecaMvc.Data;
-using BibliotecaMvc.Models;
 using BibliotecaMvc.Disponibilidad;
+using BibliotecaMvc.Models;
 using BibliotecaMvc.ViewModels;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -16,9 +16,23 @@ public class AutoresController : Controller
     private readonly ApplicationDbContext _db;
     public AutoresController(ApplicationDbContext db) => _db = db;
 
+    private bool EsAdmin => User.IsInRole("Admin");
+
     [HttpGet("")]
-    public async Task<IActionResult> Index() =>
-        View(await _db.Autores.AsNoTracking().Include(a => a.Libros).OrderBy(a => a.Nombre).ToListAsync());
+    public async Task<IActionResult> Index()
+    {
+        var query = _db.Autores.AsNoTracking().AsQueryable();
+
+        if (!EsAdmin)
+            query = query.Where(a => a.Estado == EstadoRegistro.Activo);
+
+        var autores = await query
+            .Include(a => a.Libros.Where(l => EsAdmin || l.Estado == EstadoRegistro.Activo))
+            .OrderBy(a => a.Nombre)
+            .ToListAsync();
+
+        return View(autores);
+    }
 
     [HttpGet("crear")]
     public IActionResult Create() => View(new Autor());

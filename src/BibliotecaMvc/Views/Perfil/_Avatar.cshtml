@@ -1,0 +1,18 @@
+@model PerfilDto
+@{
+    var preset = AvatarPresets.Obtener(Model.AvatarPreset);
+}
+<span class="avatar @(Model.TieneFoto ? "avatar-foto" : "avatar-" + preset.Clave)" data-avatar>
+    @if (Model.TieneFoto)
+    {
+        <img src="@Url.Action("Foto", "Perfil")" alt="" />
+    }
+    else if (preset.Icono is not null)
+    {
+        <i class="bi @preset.Icono" aria-hidden="true"></i>
+    }
+    else
+    {
+        @Model.Inicial
+    }
+</span>

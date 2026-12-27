@@ -6,7 +6,7 @@ public static class EsquemaEstadoRegistro
 {
     public static async Task AplicarAsync(ApplicationDbContext db)
     {
-        if (!db.Database.IsSqlServer() || db.Database.GetMigrations().Any()) return;
+        if (!db.Database.IsSqlServer()) return;
 
         await db.Database.ExecuteSqlRawAsync("""
             IF COL_LENGTH(N'dbo.Autores', N'Eliminado') IS NOT NULL

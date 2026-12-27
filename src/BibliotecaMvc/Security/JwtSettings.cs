@@ -33,11 +33,11 @@ public sealed class JwtSettings
         return s;
     }
 
-    // Secure obligatorio fuera de desarrollo cuando la app trabaja con HTTPS.
-    // Con UseHttpsRedirection=false (docker-compose en HTTP) se ajusta a cada petición,
-    // porque el navegador descartaría una cookie Secure recibida por HTTP.
+    // Cookies:RequireHttps = true  -> Secure siempre (producción; con proxy TLS requiere ForwardedHeaders).
+    // Cookies:RequireHttps = false -> Secure solo si la petición llega por HTTPS (local sin TLS).
+    // Sin configurar: true fuera de desarrollo.
     public static CookieSecurePolicy PoliticaSegura(IConfiguration config, IHostEnvironment env) =>
-        !env.IsDevelopment() && config.GetValue("UseHttpsRedirection", true)
+        config.GetValue<bool?>("Cookies:RequireHttps") ?? !env.IsDevelopment()
             ? CookieSecurePolicy.Always
             : CookieSecurePolicy.SameAsRequest;
 

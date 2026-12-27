@@ -10,8 +10,6 @@
     var esAdmin = User.IsInRole("Admin");
     var esUsuario = User.IsInRole("User");
     var nombre = User.Identity?.Name ?? "";
-    var inicial = nombre.Length > 0 ? nombre.Substring(0, 1).ToUpperInvariant() : "?";
-    var rol = esAdmin ? "Admin" : esUsuario ? "User" : "Sin rol";
 
     var controlador = ViewContext.RouteData.Values["controller"]?.ToString() ?? "";
     var accion = ViewContext.RouteData.Values["action"]?.ToString() ?? "";
@@ -53,6 +51,7 @@
         };
     </script>
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/perfil.css" asp-append-version="true" />
 </head>
 <body class="min-h-screen font-sans antialiased">
     <a href="#contenido" class="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-[70] btn btn-primary">Saltar al contenido</a>
@@ -144,32 +143,7 @@
 
                     @if (autenticado)
                     {
-                        <details class="menu relative">
-                            <summary class="flex cursor-pointer list-none items-center gap-2 rounded-full" aria-label="Menú de perfil, rol @rol">
-                                <span class="grid h-10 w-10 place-items-center rounded-full bg-gradient-to-br from-amber-300 to-rose-400 font-bold text-slate-900">@inicial</span>
-                                <span class="badge @(esAdmin ? "badge-admin" : "badge-book")">@rol</span>
-                            </summary>
-                            <div class="panel menu-panel w-64 p-2 text-sm">
-                                <div class="border-b border-slate-400/20 px-3 py-2">
-                                    <p class="truncate font-semibold">@nombre</p>
-                                    <p class="text-muted">Rol: @rol</p>
-                                </div>
-                                <a class="nav-item-side" asp-controller="Libros" asp-action="Index"><i class="bi bi-journals"></i>Catálogo</a>
-                                <a class="nav-item-side" asp-controller="Libros" asp-action="Create"><i class="bi bi-journal-plus"></i>Nuevo libro</a>
-                                @if (esUsuario || esAdmin)
-                                {
-                                    <a class="nav-item-side" asp-controller="Autores" asp-action="Index"><i class="bi bi-person-lines-fill"></i>Autores</a>
-                                }
-                                @if (esAdmin)
-                                {
-                                    <a class="nav-item-side" asp-controller="Papelera" asp-action="Index"><i class="bi bi-trash3"></i>Papelera</a>
-                                    <a class="nav-item-side" asp-controller="Disponibilidad" asp-action="Index"><i class="bi bi-clock-history"></i>Disponibilidad</a>
-                                }
-                                <form asp-controller="Account" asp-action="Logout" method="post" class="mt-1 border-t border-slate-400/20 pt-1">
-                                    <button type="submit" class="nav-item-side w-full"><i class="bi bi-box-arrow-right"></i>Salir</button>
-                                </form>
-                            </div>
-                        </details>
+                        @await Component.InvokeAsync("MenuPerfil")
                     }
                     else
                     {
@@ -218,6 +192,7 @@
 
     <script src="~/js/ui.js" asp-append-version="true"></script>
     <script src="~/js/api-client.js" asp-append-version="true"></script>
+    <script src="~/js/perfil.js" asp-append-version="true"></script>
     @await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>

@@ -1,29 +1,23 @@
+using BibliotecaMvc.Disponibilidad;
+using BibliotecaMvc.Models;
 using BibliotecaMvc.Security;
 using BibliotecaMvc.ViewModels;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
-using BibliotecaMvc.Disponibilidad;
+
 namespace BibliotecaMvc.Controllers;
 
 [AllowAnonymous]
 [SinRestriccionHoraria]
 public class AccountController : Controller
 {
-    private readonly UserManager<IdentityUser> _users;
-    private readonly SignInManager<IdentityUser> _signIn;
-    private readonly IJwtTokenService _jwt;
+    private readonly UserManager<ApplicationUser> _users;
+    private readonly SignInManager<ApplicationUser> _signIn;
+    private readonly ISesionWeb _sesion;
 
-    public AccountController(UserManager<IdentityUser> users, SignInManager<IdentityUser> signIn, IJwtTokenService jwt)
-        => (_users, _signIn, _jwt) = (users, signIn, jwt);
-
-    // Emite el JWT con los roles reales del usuario en una cookie HttpOnly
-    private async Task EmitirTokenAsync(IdentityUser user)
-    {
-        var roles = await _users.GetRolesAsync(user);
-        var (token, expires) = _jwt.Create(user, roles);
-        Response.Cookies.Append(JwtSettings.CookieName, token, JwtSettings.OpcionesCookie(HttpContext, expires));
-    }
+    public AccountController(UserManager<ApplicationUser> users, SignInManager<ApplicationUser> signIn, ISesionWeb sesion)
+        => (_users, _signIn, _sesion) = (users, signIn, sesion);
 
     [HttpGet]
     public IActionResult Register() => View(new RegisterViewModel());
@@ -31,9 +25,14 @@ public class AccountController : Controller
     [HttpPost, ValidateAntiForgeryToken]
     public async Task<IActionResult> Register(RegisterViewModel vm)
     {
+        // La longitud mínima se comprueba sin los espacios de los extremos.
+        var nombre = vm.NombreCompleto?.Trim() ?? "";
+        if (ModelState.IsValid && nombre.Length < 2)
+            ModelState.AddModelError(nameof(vm.NombreCompleto), "El nombre debe tener al menos 2 caracteres.");
+
         if (!ModelState.IsValid) return View(vm);
 
-        var user = new IdentityUser { UserName = vm.Email, Email = vm.Email };
+        var user = new ApplicationUser { UserName = vm.Email, Email = vm.Email, NombreCompleto = nombre };
         var result = await _users.CreateAsync(user, vm.Password);
         if (!result.Succeeded)
         {
@@ -42,8 +41,7 @@ public class AccountController : Controller
         }
 
         await _users.AddToRoleAsync(user, "User");
-        await _signIn.SignInAsync(user, isPersistent: false);
-        await EmitirTokenAsync(user);
+        await _sesion.IniciarAsync(HttpContext, user, persistente: false);
         TempData["Success"] = "Cuenta creada. ¡Bienvenido!";
         return RedirectToAction("Index", "Libros");
     }
@@ -61,11 +59,15 @@ public class AccountController : Controller
         ViewData["ReturnUrl"] = returnUrl;
         if (!ModelState.IsValid) return View(vm);
 
-        var result = await _signIn.PasswordSignInAsync(vm.Email, vm.Password, vm.RememberMe, lockoutOnFailure: true);
+        var user = await _users.FindByEmailAsync(vm.Email) ?? await _users.FindByNameAsync(vm.Email);
+        var result = user is null
+            ? Microsoft.AspNetCore.Identity.SignInResult.Failed
+            : await _signIn.CheckPasswordSignInAsync(user, vm.Password, lockoutOnFailure: true);
+
         if (result.Succeeded)
         {
-            var usuario = await _users.FindByEmailAsync(vm.Email) ?? await _users.FindByNameAsync(vm.Email);
-            if (usuario is not null) await EmitirTokenAsync(usuario);
+            // El token viaja solo en la cookie HttpOnly: nunca en el HTML ni en JSON.
+            await _sesion.IniciarAsync(HttpContext, user!, vm.RememberMe);
 
             TempData["Success"] = "Sesión iniciada.";
             return !string.IsNullOrEmpty(returnUrl) && Url.IsLocalUrl(returnUrl)
@@ -83,8 +85,7 @@ public class AccountController : Controller
     [HttpPost, ValidateAntiForgeryToken]
     public async Task<IActionResult> Logout()
     {
-        await _signIn.SignOutAsync();
-        Response.Cookies.Delete(JwtSettings.CookieName, JwtSettings.OpcionesCookie(HttpContext));
+        await _sesion.CerrarAsync(HttpContext);
         TempData["Success"] = "Sesión cerrada.";
         return RedirectToAction("Index", "Libros");
     }

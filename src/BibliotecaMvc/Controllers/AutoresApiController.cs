@@ -20,6 +20,8 @@ public class AutoresApiController : ControllerBase
 
     public AutoresApiController(ApplicationDbContext db) => _db = db;
 
+    private bool EsAdmin => User.IsInRole("Admin");
+
     public record AutorDto(
         [Required(ErrorMessage = "El nombre es obligatorio.")]
         [StringLength(120, MinimumLength = 2, ErrorMessage = "El nombre debe tener entre 2 y 120 caracteres.")]
@@ -36,8 +38,11 @@ public class AutoresApiController : ControllerBase
     [HttpGet]
     public async Task<IActionResult> GetAll(CancellationToken ct)
     {
-        var autores = await _db.Autores
-            .AsNoTracking()
+        var query = _db.Autores.AsNoTracking().AsQueryable();
+        if (!EsAdmin)
+            query = query.Where(a => a.Estado == EstadoRegistro.Activo);
+
+        var autores = await query
             .OrderBy(a => a.Nombre)
             .Select(a => new
             {
@@ -46,7 +51,7 @@ public class AutoresApiController : ControllerBase
                 a.Nacionalidad,
                 a.FechaNacimiento,
                 a.Estado,
-                CantidadLibros = a.Libros.Count
+                CantidadLibros = a.Libros.Count(l => EsAdmin || l.Estado == EstadoRegistro.Activo)
             })
             .ToListAsync(ct);
 
@@ -59,9 +64,11 @@ public class AutoresApiController : ControllerBase
     {
         if (id <= 0) return BadRequest(new { message = "El id debe ser mayor que cero." });
 
-        var autor = await _db.Autores
-            .AsNoTracking()
-            .Where(a => a.Id == id)
+        var query = _db.Autores.AsNoTracking().Where(a => a.Id == id);
+        if (!EsAdmin)
+            query = query.Where(a => a.Estado == EstadoRegistro.Activo);
+
+        var autor = await query
             .Select(a => new
             {
                 a.Id,
@@ -69,7 +76,7 @@ public class AutoresApiController : ControllerBase
                 a.Nacionalidad,
                 a.FechaNacimiento,
                 a.Estado,
-                CantidadLibros = a.Libros.Count
+                CantidadLibros = a.Libros.Count(l => EsAdmin || l.Estado == EstadoRegistro.Activo)
             })
             .FirstOrDefaultAsync(ct);
 

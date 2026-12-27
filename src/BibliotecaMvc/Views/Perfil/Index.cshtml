@@ -1,0 +1,179 @@
+@model PerfilDto
+@{
+    ViewData["Title"] = "Mi perfil";
+    var registro = Model.FechaRegistroUtc is { } f
+        ? f.ToString("dd/MM/yyyy HH:mm", System.Globalization.CultureInfo.InvariantCulture) + " UTC"
+        : "No disponible";
+
+    string SinDato(string? v) => string.IsNullOrWhiteSpace(v) ? "Sin completar" : v;
+}
+
+<form id="formAntiforgeryPerfil" method="post" class="hidden">
+    @Html.AntiForgeryToken()
+</form>
+
+<div class="mx-auto max-w-3xl py-2">
+    <div class="panel overflow-hidden">
+        <div class="banner !rounded-none px-6 py-5">
+            <div class="flex flex-col items-center gap-2 text-center sm:flex-row sm:text-left">
+                <div class="avatar-xl shrink-0"><partial name="_Avatar" model="Model" /></div>
+                <div class="min-w-0 flex-1">
+                    <h1 id="perfilNombreVisible" class="truncate text-2xl font-bold">@Model.NombreVisible</h1>
+                    <p class="truncate text-sm text-white/85">@Model.Email</p>
+                </div>
+                <a class="btn btn-outline-secondary shrink-0" asp-action="Editar">
+                    <i class="bi bi-pencil-square"></i>Editar perfil
+                </a>
+            </div>
+        </div>
+
+        <div class="p-5">
+            <dl class="perfil-datos grid gap-3 sm:grid-cols-2">
+                <div class="rounded-xl border border-[var(--linea)] bg-[var(--campo)]/70 p-3" data-campo="NombreCompleto">
+                    <dt class="flex items-center justify-between text-xs font-semibold text-[var(--suave)]">
+                        <span>Nombre completo</span>
+                        <button type="button" class="btn-editar-inline text-[var(--marca)] hover:opacity-80"
+                                data-target="NombreCompleto" data-valor="@Model.NombreCompleto"
+                                title="Editar nombre completo" aria-label="Editar nombre completo">
+                            <i class="bi bi-pencil" aria-hidden="true"></i>
+                        </button>
+                    </dt>
+                    <dd class="valor-campo mt-1 font-medium">@SinDato(Model.NombreCompleto)</dd>
+                    <div class="editor-inline mt-2 hidden space-y-2">
+                        <input type="text" class="form-control input-inline" maxlength="120" />
+                        <div class="flex justify-end gap-2">
+                            <button type="button" class="btn btn-sm btn-outline-secondary btn-cancelar-inline">Cancelar</button>
+                            <button type="button" class="btn btn-sm btn-primary btn-guardar-inline">Guardar</button>
+                        </div>
+                        <p class="error-inline text-xs text-[var(--peligro)]"></p>
+                    </div>
+                </div>
+
+                <div class="rounded-xl border border-[var(--linea)] bg-[var(--campo)]/70 p-3" data-campo="Telefono">
+                    <dt class="flex items-center justify-between text-xs font-semibold text-[var(--suave)]">
+                        <span>Teléfono</span>
+                        <button type="button" class="btn-editar-inline text-[var(--marca)] hover:opacity-80"
+                                data-target="Telefono" data-valor="@Model.Telefono"
+                                title="Editar teléfono" aria-label="Editar teléfono">
+                            <i class="bi bi-pencil" aria-hidden="true"></i>
+                        </button>
+                    </dt>
+                    <dd class="valor-campo mt-1 font-medium">@SinDato(Model.Telefono)</dd>
+                    <div class="editor-inline mt-2 hidden space-y-2">
+                        <input type="tel" class="form-control input-inline" maxlength="20" />
+                        <div class="flex justify-end gap-2">
+                            <button type="button" class="btn btn-sm btn-outline-secondary btn-cancelar-inline">Cancelar</button>
+                            <button type="button" class="btn btn-sm btn-primary btn-guardar-inline">Guardar</button>
+                        </div>
+                        <p class="error-inline text-xs text-[var(--peligro)]"></p>
+                    </div>
+                </div>
+
+                <div class="rounded-xl border border-[var(--linea)] bg-[var(--campo)]/70 p-3">
+                    <dt class="text-xs font-semibold text-[var(--suave)]">Correo electrónico</dt>
+                    <dd class="mt-1 break-all font-medium">@Model.Email</dd>
+                </div>
+
+                <div class="rounded-xl border border-[var(--linea)] bg-[var(--campo)]/70 p-3">
+                    <dt class="text-xs font-semibold text-[var(--suave)]">Fecha de registro</dt>
+                    <dd class="mt-1 font-medium">@registro</dd>
+                </div>
+
+                <div class="rounded-xl border border-[var(--linea)] bg-[var(--campo)]/70 p-3 sm:col-span-2" data-campo="AcercaDe">
+                    <dt class="flex items-center justify-between text-xs font-semibold text-[var(--suave)]">
+                        <span>Acerca de</span>
+                        <button type="button" class="btn-editar-inline text-[var(--marca)] hover:opacity-80"
+                                data-target="AcercaDe" data-valor="@Model.AcercaDe"
+                                title="Editar acerca de" aria-label="Editar acerca de">
+                            <i class="bi bi-pencil" aria-hidden="true"></i>
+                        </button>
+                    </dt>
+                    <dd class="valor-campo mt-1 whitespace-pre-line text-sm">@SinDato(Model.AcercaDe)</dd>
+                    <div class="editor-inline mt-2 hidden space-y-2">
+                        <textarea class="form-control input-inline" rows="3" maxlength="@ApplicationUser.AcercaDeMaximo"></textarea>
+                        <div class="flex justify-end gap-2">
+                            <button type="button" class="btn btn-sm btn-outline-secondary btn-cancelar-inline">Cancelar</button>
+                            <button type="button" class="btn btn-sm btn-primary btn-guardar-inline">Guardar</button>
+                        </div>
+                        <p class="error-inline text-xs text-[var(--peligro)]"></p>
+                    </div>
+                </div>
+
+                <div class="rounded-xl border border-[var(--linea)] bg-[var(--campo)]/70 p-3 sm:col-span-2">
+                    <dt class="text-xs font-semibold text-[var(--suave)]">Identificador de cuenta</dt>
+                    <dd class="isbn mt-1 break-all">@Model.Id</dd>
+                </div>
+            </dl>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        (function () {
+            const tokenInput = document.querySelector('#formAntiforgeryPerfil input[name="__RequestVerificationToken"]');
+            const token = tokenInput ? tokenInput.value : '';
+            const endpoint = '@Url.Action("ActualizarCampo", "Perfil")';
+            const tituloVisible = document.getElementById('perfilNombreVisible');
+
+            document.querySelectorAll('[data-campo]').forEach(caja => {
+                const campo = caja.dataset.campo;
+                const btnAbrir = caja.querySelector('.btn-editar-inline');
+                const ddValor = caja.querySelector('.valor-campo');
+                const editor = caja.querySelector('.editor-inline');
+                const input = caja.querySelector('.input-inline');
+                const btnCancelar = caja.querySelector('.btn-cancelar-inline');
+                const btnGuardar = caja.querySelector('.btn-guardar-inline');
+                const errEl = caja.querySelector('.error-inline');
+                if (!btnAbrir || !ddValor || !editor || !input || !btnCancelar || !btnGuardar) return;
+
+                const cerrar = () => {
+                    editor.classList.add('hidden');
+                    ddValor.classList.remove('hidden');
+                    btnAbrir.classList.remove('hidden');
+                    if (errEl) errEl.textContent = '';
+                };
+
+                btnAbrir.addEventListener('click', () => {
+                    input.value = btnAbrir.dataset.valor || '';
+                    ddValor.classList.add('hidden');
+                    btnAbrir.classList.add('hidden');
+                    editor.classList.remove('hidden');
+                    if (errEl) errEl.textContent = '';
+                    input.focus();
+                });
+
+                btnCancelar.addEventListener('click', cerrar);
+
+                btnGuardar.addEventListener('click', async () => {
+                    btnGuardar.disabled = true;
+                    if (errEl) errEl.textContent = '';
+                    try {
+                        const resp = await fetch(endpoint, {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json',
+                                'RequestVerificationToken': token
+                            },
+                            body: JSON.stringify({ campo, valor: input.value })
+                        });
+                        const data = await resp.json().catch(() => ({}));
+                        if (!resp.ok) {
+                            if (errEl) errEl.textContent = data.error || 'No se pudo guardar.';
+                            return;
+                        }
+                        const limpio = input.value.trim();
+                        ddValor.textContent = data.valorMostrado || 'Sin completar';
+                        btnAbrir.dataset.valor = limpio;
+                        if (tituloVisible && data.nombreVisible) tituloVisible.textContent = data.nombreVisible;
+                        cerrar();
+                    } catch {
+                        if (errEl) errEl.textContent = 'Error de red al guardar.';
+                    } finally {
+                        btnGuardar.disabled = false;
+                    }
+                });
+            });
+        })();
+    </script>
+}
