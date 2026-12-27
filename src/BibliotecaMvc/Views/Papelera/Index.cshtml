@@ -4,18 +4,18 @@
     var enAutores = Model.Tab == "autores";
 }
 
-<h1 class="h3 page-title"><i class="bi bi-trash3"></i>Papelera</h1>
-<p class="text-muted">Registros eliminados. Al restaurarlos vuelven como Activos con todos sus datos.</p>
+<h1 class="text-2xl font-bold"><i class="bi bi-trash3 mr-2 text-indigo-500"></i>Papelera</h1>
+<p class="text-muted mb-4">Registros eliminados. Al restaurarlos vuelven como Activos con todos sus datos.</p>
 
-<ul class="nav nav-tabs biblio-tabs mb-3" role="tablist">
+<ul class="nav-tabs mb-4" role="tablist">
     <li class="nav-item" role="presentation">
         <button class="nav-link @(enAutores ? "" : "active")" data-bs-toggle="tab" data-bs-target="#tab-libros" type="button" role="tab">
-            <i class="bi bi-journals me-1"></i>Libros <span class="badge badge-book">@Model.Libros.Count</span>
+            <i class="bi bi-journals mr-1"></i>Libros <span class="badge badge-book">@Model.Libros.Count</span>
         </button>
     </li>
     <li class="nav-item" role="presentation">
         <button class="nav-link @(enAutores ? "active" : "")" data-bs-toggle="tab" data-bs-target="#tab-autores" type="button" role="tab">
-            <i class="bi bi-person-lines-fill me-1"></i>Autores <span class="badge badge-book">@Model.Autores.Count</span>
+            <i class="bi bi-person-lines-fill mr-1"></i>Autores <span class="badge badge-book">@Model.Autores.Count</span>
         </button>
     </li>
 </ul>
@@ -25,13 +25,13 @@
     <div class="tab-pane fade @(enAutores ? "" : "show active")" id="tab-libros" role="tabpanel">
         @if (!Model.Libros.Any())
         {
-            <div class="alert alert-info"><i class="bi bi-check2-circle me-1"></i>No hay libros en la papelera.</div>
+            <div class="alert alert-info"><i class="bi bi-check2-circle mr-1"></i>No hay libros en la papelera.</div>
         }
         else
         {
-            <div class="table-wrap">
+            <div class="panel table-wrap">
                 <div class="table-responsive">
-                    <table class="table table-catalog table-hover align-middle">
+                    <table class="table-catalog">
                         <thead>
                             <tr><th>Libro</th><th>Autor</th><th>Estado</th><th>Eliminado el</th><th class="text-end">Acciones</th></tr>
                         </thead>
@@ -40,28 +40,28 @@
                         {
                             <tr>
                                 <td>
-                                    <div class="fw-semibold">@l.Titulo</div>
+                                    <div class="font-semibold">@l.Titulo</div>
                                     <div class="isbn">ISBN @l.Isbn</div>
                                 </td>
                                 <td>
                                     @l.Autor.Nombre
-                                    @if (l.Autor.Estado == EstadoRegistro.Eliminado) { <span class="badge badge-estado-eliminado ms-1">autor eliminado</span> }
-                                    else if (l.Autor.Estado == EstadoRegistro.Inactivo) { <span class="badge text-bg-secondary ms-1">autor inactivo</span> }
+                                    @if (l.Autor.Estado == EstadoRegistro.Eliminado) { <span class="badge badge-estado-eliminado ml-1">autor eliminado</span> }
+                                    else if (l.Autor.Estado == EstadoRegistro.Inactivo) { <span class="badge text-bg-secondary ml-1">autor inactivo</span> }
                                 </td>
                                 <td><span class="badge badge-estado-eliminado">Eliminado</span></td>
                                 <td>
                                     <time class="local-dt" datetime="@l.EliminadoEn?.ToString("o")">@l.EliminadoEn?.ToString("dd/MM/yyyy HH:mm") UTC</time>
                                 </td>
                                 <td class="text-end">
-                                    <div class="d-inline-flex gap-1">
-                                        <form asp-action="RestoreLibro" asp-route-id="@l.Id" method="post" class="d-inline">
+                                    <div class="inline-flex gap-1">
+                                        <form asp-action="RestoreLibro" asp-route-id="@l.Id" method="post">
                                             @Html.AntiForgeryToken()
-                                            <button type="submit" class="btn btn-sm btn-success"><i class="bi bi-arrow-counterclockwise me-1"></i>Restaurar</button>
+                                            <button type="submit" class="btn btn-sm btn-success"><i class="bi bi-arrow-counterclockwise"></i>Restaurar</button>
                                         </form>
-                                        <form asp-action="DeleteLibroPermanente" asp-route-id="@l.Id" method="post" class="d-inline js-delete-perm-form"
+                                        <form asp-action="DeleteLibroPermanente" asp-route-id="@l.Id" method="post" class="js-delete-perm-form"
                                               data-tipo="libro" data-nombre="@l.Titulo">
                                             @Html.AntiForgeryToken()
-                                            <button type="button" class="btn btn-sm btn-danger js-open-delete-perm"><i class="bi bi-trash-fill me-1"></i>Eliminar definitivamente</button>
+                                            <button type="button" class="btn btn-sm btn-danger js-open-delete-perm"><i class="bi bi-trash-fill"></i>Eliminar definitivamente</button>
                                         </form>
                                     </div>
                                 </td>
@@ -78,13 +78,13 @@
     <div class="tab-pane fade @(enAutores ? "show active" : "")" id="tab-autores" role="tabpanel">
         @if (!Model.Autores.Any())
         {
-            <div class="alert alert-info"><i class="bi bi-check2-circle me-1"></i>No hay autores en la papelera.</div>
+            <div class="alert alert-info"><i class="bi bi-check2-circle mr-1"></i>No hay autores en la papelera.</div>
         }
         else
         {
-            <div class="table-wrap">
+            <div class="panel table-wrap">
                 <div class="table-responsive">
-                    <table class="table table-catalog table-hover align-middle">
+                    <table class="table-catalog">
                         <thead>
                             <tr><th>Autor</th><th>Nacionalidad</th><th>Estado</th><th>Eliminado el</th><th class="text-end">Acciones</th></tr>
                         </thead>
@@ -92,22 +92,22 @@
                         @foreach (var a in Model.Autores)
                         {
                             <tr>
-                                <td class="fw-semibold">@a.Nombre</td>
+                                <td class="font-semibold">@a.Nombre</td>
                                 <td>@a.Nacionalidad</td>
                                 <td><span class="badge badge-estado-eliminado">Eliminado</span></td>
                                 <td>
                                     <time class="local-dt" datetime="@a.EliminadoEn?.ToString("o")">@a.EliminadoEn?.ToString("dd/MM/yyyy HH:mm") UTC</time>
                                 </td>
                                 <td class="text-end">
-                                    <div class="d-inline-flex gap-1">
-                                        <form asp-action="RestoreAutor" asp-route-id="@a.Id" method="post" class="d-inline">
+                                    <div class="inline-flex gap-1">
+                                        <form asp-action="RestoreAutor" asp-route-id="@a.Id" method="post">
                                             @Html.AntiForgeryToken()
-                                            <button type="submit" class="btn btn-sm btn-success"><i class="bi bi-arrow-counterclockwise me-1"></i>Restaurar</button>
+                                            <button type="submit" class="btn btn-sm btn-success"><i class="bi bi-arrow-counterclockwise"></i>Restaurar</button>
                                         </form>
-                                        <form asp-action="DeleteAutorPermanente" asp-route-id="@a.Id" method="post" class="d-inline js-delete-perm-form"
+                                        <form asp-action="DeleteAutorPermanente" asp-route-id="@a.Id" method="post" class="js-delete-perm-form"
                                               data-tipo="autor" data-nombre="@a.Nombre">
                                             @Html.AntiForgeryToken()
-                                            <button type="button" class="btn btn-sm btn-danger js-open-delete-perm"><i class="bi bi-trash-fill me-1"></i>Eliminar definitivamente</button>
+                                            <button type="button" class="btn btn-sm btn-danger js-open-delete-perm"><i class="bi bi-trash-fill"></i>Eliminar definitivamente</button>
                                         </form>
                                     </div>
                                 </td>
@@ -121,28 +121,15 @@
     </div>
 </div>
 
-<div class="modal fade" id="confirmDeletePermModal" tabindex="-1" aria-labelledby="confirmDeletePermLabel" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered">
-        <div class="modal-content biblio-modal">
-            <div class="modal-header">
-                <h5 class="modal-title" id="confirmDeletePermLabel">
-                    <i class="bi bi-exclamation-triangle-fill me-2 text-warning"></i>Confirmar eliminación definitiva
-                </h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
-            </div>
-            <div class="modal-body">
-                <p class="mb-2">Se borrará de forma permanente este <span id="permTipoLabel">registro</span>: <strong id="permNombreLabel"></strong>.</p>
-                <p class="mb-0 text-muted small">Esta acción no se puede deshacer y el registro no podrá recuperarse.</p>
-            </div>
-            <div class="modal-footer">
-                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button>
-                <button type="button" id="btnConfirmDeletePerm" class="btn btn-danger">
-                    <i class="bi bi-trash-fill me-1"></i>Eliminar definitivamente
-                </button>
-            </div>
-        </div>
+<dialog id="confirmDeletePermModal" class="modal" aria-labelledby="confirmDeletePermLabel">
+    <h2 class="modal-title" id="confirmDeletePermLabel">Confirmar eliminación definitiva</h2>
+    <p class="mb-2">Se borrará de forma permanente este <span id="permTipoLabel">registro</span>: <strong id="permNombreLabel"></strong>.</p>
+    <p class="text-muted text-sm">Esta acción no se puede deshacer y el registro no podrá recuperarse.</p>
+    <div class="modal-footer">
+        <button type="button" class="btn btn-outline-secondary" data-modal-close>Cancelar</button>
+        <button type="button" id="btnConfirmDeletePerm" class="btn btn-danger"><i class="bi bi-trash-fill"></i>Eliminar definitivamente</button>
     </div>
-</div>
+</dialog>
 
 @section Scripts {
     <script>
@@ -151,33 +138,23 @@
             if (!isNaN(d)) t.textContent = d.toLocaleString('es-EC', { dateStyle: 'short', timeStyle: 'short' });
         });
 
-        document.addEventListener('DOMContentLoaded', function () {
-            var modalEl = document.getElementById('confirmDeletePermModal');
-            if (!modalEl || typeof bootstrap === 'undefined') return;
-
-            var modal = new bootstrap.Modal(modalEl);
-            var tipoLabel = document.getElementById('permTipoLabel');
-            var nombreLabel = document.getElementById('permNombreLabel');
-            var btnConfirm = document.getElementById('btnConfirmDeletePerm');
+        (function () {
+            var modal = document.getElementById('confirmDeletePermModal');
             var formPendiente = null;
 
             document.querySelectorAll('.js-open-delete-perm').forEach(function (btn) {
                 btn.addEventListener('click', function () {
-                    var form = btn.closest('form.js-delete-perm-form');
-                    if (!form) return;
-
-                    formPendiente = form;
-                    tipoLabel.textContent = form.dataset.tipo || 'registro';
-                    nombreLabel.textContent = form.dataset.nombre || '';
-                    modal.show();
+                    formPendiente = btn.closest('form.js-delete-perm-form');
+                    if (!formPendiente) return;
+                    document.getElementById('permTipoLabel').textContent = formPendiente.dataset.tipo || 'registro';
+                    document.getElementById('permNombreLabel').textContent = formPendiente.dataset.nombre || '';
+                    modal.showModal();
                 });
             });
 
-            btnConfirm.addEventListener('click', function () {
-                if (formPendiente) {
-                    formPendiente.submit();
-                }
+            document.getElementById('btnConfirmDeletePerm').addEventListener('click', function () {
+                if (formPendiente) formPendiente.submit();
             });
-        });
+        })();
     </script>
 }

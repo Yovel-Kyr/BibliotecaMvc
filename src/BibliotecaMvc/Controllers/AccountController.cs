@@ -22,15 +22,7 @@ public class AccountController : Controller
     {
         var roles = await _users.GetRolesAsync(user);
         var (token, expires) = _jwt.Create(user, roles);
-        Response.Cookies.Append(JwtSettings.CookieName, token, new CookieOptions
-        {
-            HttpOnly = true,
-            Secure = Request.IsHttps,
-            SameSite = SameSiteMode.Strict,
-            Expires = expires,
-            IsEssential = true,
-            Path = "/"
-        });
+        Response.Cookies.Append(JwtSettings.CookieName, token, JwtSettings.OpcionesCookie(HttpContext, expires));
     }
 
     [HttpGet]
@@ -92,7 +84,7 @@ public class AccountController : Controller
     public async Task<IActionResult> Logout()
     {
         await _signIn.SignOutAsync();
-        Response.Cookies.Delete(JwtSettings.CookieName);
+        Response.Cookies.Delete(JwtSettings.CookieName, JwtSettings.OpcionesCookie(HttpContext));
         TempData["Success"] = "Sesión cerrada.";
         return RedirectToAction("Index", "Libros");
     }

@@ -5,11 +5,11 @@
     var precioMaximo = Model.PrecioMaximoVigente.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture);
 }
 
-<p class="form-note"><i class="bi bi-asterisk me-1"></i>Todos los campos son obligatorios.</p>
+<p class="form-note">Los campos con * son obligatorios.</p>
 <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
 <input type="hidden" asp-for="Id" />
 
-<div class="row g-3 mb-4">
+<div class="row mb-6">
     <div class="col-md-8">
         <label asp-for="Titulo" class="form-label required"></label>
         <input asp-for="Titulo" class="form-control" placeholder="Ej. Cien años de soledad" />

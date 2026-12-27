@@ -36,13 +36,22 @@ builder.Services
     .AddErrorDescriber<SpanishIdentityErrorDescriber>()
     .AddDefaultTokenProviders();
 
+var cookieSegura = JwtSettings.PoliticaSegura(builder.Configuration, builder.Environment);
+
+builder.Services.AddAntiforgery(o =>
+{
+    o.Cookie.HttpOnly = true;
+    // SameAsRequest: con Always, antiforgery lanza una excepción si la petición llega por HTTP.
+    o.Cookie.SecurePolicy = CookieSecurePolicy.SameAsRequest;
+});
+
 builder.Services.ConfigureApplicationCookie(o =>
 {
     o.LoginPath = "/Account/Login";
     o.AccessDeniedPath = "/Account/AccessDenied";
     o.Cookie.HttpOnly = true;
     o.Cookie.SameSite = SameSiteMode.Lax;
-    o.Cookie.SecurePolicy = CookieSecurePolicy.SameAsRequest;
+    o.Cookie.SecurePolicy = cookieSegura;
     o.ExpireTimeSpan = TimeSpan.FromHours(8);
     o.SlidingExpiration = true;
 

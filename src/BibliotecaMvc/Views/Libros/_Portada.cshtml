@@ -1,0 +1,11 @@
+@model Libro
+@{
+    
+    var tono = (Model.Titulo + Model.Isbn).Aggregate(17u, (h, c) => unchecked(h * 31 + c)) % 360;
+}
+<div class="portada" style="--tono:@tono" aria-hidden="true">
+    <div class="portada-libro">
+        <span class="portada-titulo">@Model.Titulo</span>
+        <span class="portada-autor">@Model.Autor.Nombre</span>
+    </div>
+</div>

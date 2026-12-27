@@ -1,79 +1,60 @@
-<div class="d-flex justify-content-between align-items-center mb-2">
-    <span class="small text-muted"><span id="contadorSel">0</span> seleccionado(s)</span>
-    <button type="button" id="btnEliminarSel" class="btn btn-sm btn-outline-danger" disabled
-            data-bs-toggle="modal" data-bs-target="#confirmBulkModal">
-        <i class="bi bi-trash3 me-1"></i>Eliminar seleccionados
+<div class="flex items-center gap-2">
+    <span class="text-muted text-sm"><span id="contadorSel">0</span> seleccionado(s)</span>
+    <button type="button" id="btnEliminarSel" class="btn btn-outline-danger" disabled data-modal-open="confirmBulkModal"
+            title="Eliminar seleccionados" aria-label="Eliminar seleccionados">
+        <i class="bi bi-trash3"></i>
     </button>
 </div>
 
-<div class="modal fade" id="confirmBulkModal" tabindex="-1" aria-labelledby="confirmBulkLabel" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered">
-        <div class="modal-content biblio-modal">
-            <div class="modal-header">
-                <h5 class="modal-title" id="confirmBulkLabel">
-                    <i class="bi bi-exclamation-triangle-fill me-2 text-warning"></i>Confirmar eliminación
-                </h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
-            </div>
-            <div class="modal-body">
-                <ul class="list-unstyled mb-0 d-flex flex-column gap-2">
-                    <li id="bulkProcesables" class="d-none">
-                        <i class="bi bi-trash3 text-danger me-1"></i>
-                        ¿Seguro que deseas eliminar <strong id="nProcesables">0</strong> seleccionado(s)?
-                    </li>
-                    <li id="bulkOmitidos" class="d-none text-muted">
-                        <i class="bi bi-info-circle me-1"></i>
-                        <strong id="nOmitidos">0</strong> no se procesarán porque tienen registros asociados.
-                    </li>
-                </ul>
-            </div>
-            <div class="modal-footer">
-                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button>
-                <button type="submit" id="btnConfirmarBulk" form="formSeleccion" class="btn btn-danger">
-                    <i class="bi bi-trash3 me-1"></i>Confirmar
-                </button>
-            </div>
-        </div>
+<dialog id="confirmBulkModal" class="modal" aria-labelledby="confirmBulkLabel">
+    <h2 class="modal-title" id="confirmBulkLabel">Confirmar eliminación</h2>
+    <ul class="flex flex-col gap-2">
+        <li id="bulkProcesables" class="d-none">¿Seguro que deseas eliminar <strong id="nProcesables">0</strong> seleccionado(s)?</li>
+        <li id="bulkOmitidos" class="d-none text-muted"><strong id="nOmitidos">0</strong> no se procesarán porque tienen registros asociados.</li>
+    </ul>
+    <div class="modal-footer">
+        <button type="button" class="btn btn-outline-secondary" data-modal-close>Cancelar</button>
+        <button type="submit" id="btnConfirmarBulk" form="formSeleccion" class="btn btn-danger"><i class="bi bi-trash3"></i>Confirmar</button>
     </div>
-</div>
+</dialog>
 
 <script>
     document.addEventListener('DOMContentLoaded', function () {
         var todos = document.getElementById('chkTodos');
-        var filas = Array.from(document.querySelectorAll('.chk-fila'));
         var boton = document.getElementById('btnEliminarSel');
         var btnConfirmar = document.getElementById('btnConfirmarBulk');
         var contador = document.getElementById('contadorSel');
 
+        // Solo cuentan las casillas habilitadas (las de la vista visible).
+        function filas() { return Array.from(document.querySelectorAll('.chk-fila:not(:disabled)')); }
+
         function mostrar(idItem, idNum, n) {
-            var numEl = document.getElementById(idNum);
-            var itemEl = document.getElementById(idItem);
-            if (numEl) numEl.textContent = n;
-            if (itemEl) itemEl.classList.toggle('d-none', n === 0);
+            document.getElementById(idNum).textContent = n;
+            document.getElementById(idItem).classList.toggle('d-none', n === 0);
         }
 
         function actualizar() {
-            var sel = filas.filter(function (c) { return c.checked; });
+            var todas = filas();
+            var sel = todas.filter(function (c) { return c.checked; });
             var omitidos = sel.filter(function (c) { return c.dataset.omitir === '1'; }).length;
-            var procesables = sel.length - omitidos;
 
-            if (contador) contador.textContent = sel.length;
-            if (boton) boton.disabled = sel.length === 0;
-            if (btnConfirmar) btnConfirmar.disabled = procesables === 0;
-
+            contador.textContent = sel.length;
+            boton.disabled = sel.length === 0;
+            btnConfirmar.disabled = sel.length - omitidos === 0;
             if (todos) {
-                todos.checked = sel.length > 0 && sel.length === filas.length;
-                todos.indeterminate = sel.length > 0 && sel.length < filas.length;
+                todos.checked = sel.length > 0 && sel.length === todas.length;
+                todos.indeterminate = sel.length > 0 && sel.length < todas.length;
             }
-            mostrar('bulkProcesables', 'nProcesables', procesables);
+            mostrar('bulkProcesables', 'nProcesables', sel.length - omitidos);
             mostrar('bulkOmitidos', 'nOmitidos', omitidos);
         }
 
         if (todos) todos.addEventListener('change', function () {
-            filas.forEach(function (c) { c.checked = todos.checked; });
+            filas().forEach(function (c) { c.checked = todos.checked; });
             actualizar();
         });
-        filas.forEach(function (c) { c.addEventListener('change', actualizar); });
+        document.addEventListener('change', function (ev) { if (ev.target.matches('.chk-fila')) actualizar(); });
+        document.addEventListener('seleccion:actualizar', actualizar);
         actualizar();
     });
 </script>
