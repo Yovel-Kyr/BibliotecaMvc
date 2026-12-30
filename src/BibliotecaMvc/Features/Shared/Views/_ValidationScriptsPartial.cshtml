@@ -1,0 +1,24 @@
+@* Validación en el cliente (jQuery Validate + unobtrusive), con mensajes en español.
+   En producción conviene servir estos archivos localmente (LibMan/npm) o usar SRI. *@
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.7.1/jquery.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jquery-validate/1.19.5/jquery.validate.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jquery-validate/1.19.5/localization/messages_es.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jquery-validation-unobtrusive/4.0.0/jquery.validate.unobtrusive.min.js"></script>
+<script>
+    (function ($) {
+        
+        $.validator.addMethod('fechanacimiento', function (value) {
+            if (!value) return true; 
+            var h = new Date();
+            var hoy = h.getFullYear() + '-' + ('0' + (h.getMonth() + 1)).slice(-2) + '-' + ('0' + h.getDate()).slice(-2);
+            return value <= hoy && value >= '1000-01-01';
+        });
+        $.validator.unobtrusive.adapters.addBool('fechanacimiento');
+
+        $(function () {
+            $('form').on('invalid-form.validate', function () {
+                if (window.showToast) window.showToast('warning', 'Revisa los campos marcados: hay datos incompletos o inválidos.');
+            });
+        });
+    })(jQuery);
+</script>

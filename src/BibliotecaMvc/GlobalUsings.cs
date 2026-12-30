@@ -1,0 +1,13 @@
+global using BibliotecaMvc.Domain;
+global using BibliotecaMvc.Domain.Validation;
+global using BibliotecaMvc.Features.Account;
+global using BibliotecaMvc.Features.Autores;
+global using BibliotecaMvc.Features.Disponibilidad;
+global using BibliotecaMvc.Features.Home;
+global using BibliotecaMvc.Features.Libros;
+global using BibliotecaMvc.Features.Papelera;
+global using BibliotecaMvc.Features.Perfil;
+global using BibliotecaMvc.Features.Shared;
+global using BibliotecaMvc.Infrastructure.Identity;
+global using BibliotecaMvc.Infrastructure.Persistence;
+global using BibliotecaMvc.Infrastructure.Security;

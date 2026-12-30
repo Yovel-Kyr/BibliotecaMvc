@@ -1,0 +1,102 @@
+@model IEnumerable<Autor>
+@{
+    ViewData["Title"] = "Autores";
+    bool esAdmin = User.IsInRole("Admin");
+}
+
+<div class="mb-4 flex flex-wrap items-center gap-3">
+    <h1 class="mr-auto text-2xl font-bold"><i class="bi bi-person-lines-fill mr-2 text-indigo-500"></i>Autores</h1>
+    @if (esAdmin)
+    {
+        <form asp-action="DeleteSelected" method="post" id="formSeleccion"></form>
+        <partial name="_EliminarSeleccionados" />
+        <a data-modal-form class="btn btn-primary" asp-action="Create" title="Nuevo autor" aria-label="Nuevo autor"><i class="bi bi-plus-lg"></i></a>
+    }
+</div>
+
+<div class="panel table-wrap">
+    <div class="table-responsive">
+        <table class="table-catalog">
+            <thead>
+                <tr>
+                    @if (esAdmin)
+                    {
+                        <th><input type="checkbox" id="chkTodos" class="form-check-input" aria-label="Seleccionar todos" /></th>
+                    }
+                    <th>Nombre</th>
+                    <th>Nacionalidad</th>
+                    <th>Nacimiento</th>
+                    @if (esAdmin)
+                    {
+                        <th>Estado</th>
+                    }
+                    <th class="text-center">Libros</th>
+                    @if (esAdmin)
+                    {
+                        <th class="text-end">Acciones</th>
+                    }
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var a in Model)
+                {
+                    <tr class="@(esAdmin && a.Estado == EstadoRegistro.Inactivo ? "fila-inactiva" : "")">
+                        @if (esAdmin)
+                        {
+                            <td>
+                                <input type="checkbox" name="ids" value="@a.Id" form="formSeleccion" class="form-check-input chk-fila"
+                                       data-estado="@a.Estado"
+                                       data-omitir="@(a.Estado == EstadoRegistro.Inactivo && a.Libros.Any() ? "1" : "0")"
+                                       aria-label="Seleccionar @a.Nombre" />
+                            </td>
+                        }
+                        <td class="font-semibold">@a.Nombre</td>
+                        <td>@a.Nacionalidad</td>
+                        <td>@a.FechaNacimiento?.ToString("dd/MM/yyyy")</td>
+                        @if (esAdmin)
+                        {
+                            <td><span class="@a.Estado.BadgeCss()">@a.Estado</span></td>
+                        }
+                        <td class="text-center"><span class="badge badge-book">@a.Libros.Count</span></td>
+                        @if (esAdmin)
+                        {
+                            <td class="whitespace-nowrap text-end">
+                                <a data-modal-form class="btn btn-sm btn-outline-primary" asp-action="Edit" asp-route-id="@a.Id" title="Editar" aria-label="Editar"><i class="bi bi-pencil-square"></i></a>
+                                @if (a.Estado == EstadoRegistro.Inactivo)
+                                {
+                                    <button type="button" class="btn btn-sm btn-outline-success" data-modal-open="confirmActivarModal"
+                                            data-url="@Url.Action("Activar", "Autores", new { id = a.Id })" data-nombre="@a.Nombre"
+                                            title="Activar autor" aria-label="Activar autor"><i class="bi bi-play-circle"></i></button>
+                                }
+                            </td>
+                        }
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+@if (esAdmin)
+{
+    <dialog id="confirmActivarModal" class="modal" aria-labelledby="confirmActivarLabel">
+        <h2 class="modal-title" id="confirmActivarLabel">Confirmar activación</h2>
+        <p>¿Confirmas activar <strong id="activarNombre"></strong>?</p>
+        <div class="modal-footer">
+            <button type="button" class="btn btn-outline-secondary" data-modal-close>Cancelar</button>
+            <form id="formActivar" method="post">
+                @Html.AntiForgeryToken()
+                <button type="submit" class="btn btn-success"><i class="bi bi-play-circle"></i>Confirmar</button>
+            </form>
+        </div>
+    </dialog>
+}
+
+@section Scripts {
+    <script>
+        document.getElementById('confirmActivarModal')?.addEventListener('modal:abrir', (ev) => {
+            document.getElementById('formActivar').action = ev.detail.dataset.url;
+            document.getElementById('activarNombre').textContent = ev.detail.dataset.nombre;
+        });
+    </script>
+}

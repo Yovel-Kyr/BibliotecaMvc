@@ -1,0 +1,212 @@
+@{
+    var toasts = new List<(string Tipo, string Mensaje)>();
+    if (TempData["Success"] is string ok) toasts.Add(("success", ok));
+    if (TempData["Error"] is string error) toasts.Add(("danger", error));
+    if (TempData["Warning"] is string aviso) toasts.Add(("warning", aviso));
+    if (ViewData.ModelState.ErrorCount > 0 && Context.Request.Method == "POST")
+        toasts.Add(("warning", "Revisa los campos marcados: hay datos incompletos o inválidos."));
+
+    var autenticado = User.Identity?.IsAuthenticated == true;
+    var esAdmin = User.IsInRole("Admin");
+    var esUsuario = User.IsInRole("User");
+    var nombre = User.Identity?.Name ?? "";
+
+    var controlador = ViewContext.RouteData.Values["controller"]?.ToString() ?? "";
+    var accion = ViewContext.RouteData.Values["action"]?.ToString() ?? "";
+    var enCatalogo = controlador == "Libros" && accion == "Index";
+    string Activo(string c) => controlador == c ? "page" : "false";
+}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>@ViewData["Title"] · Biblioteca</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 64 64%27%3E%3Cdefs%3E%3ClinearGradient id=%27g%27 x1=%270%27 y1=%270%27 x2=%271%27 y2=%271%27%3E%3Cstop offset=%270%27 stop-color=%27%236366f1%27/%3E%3Cstop offset=%271%27 stop-color=%27%238b5cf6%27/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width=%2764%27 height=%2764%27 rx=%2716%27 fill=%27url(%23g)%27/%3E%3Cg fill=%27none%27 stroke=%27%23fff%27 stroke-width=%274%27 stroke-linejoin=%27round%27%3E%3Cpath d=%27M32 22c-4-4-11-5-18-3v24c7-2 14-1 18 3m0-24c4-4 11-5 18-3v24c-7-2-14-1-18 3%27/%3E%3Cpath d=%27M38 24h9v16h-9z%27/%3E%3C/g%3E%3C/svg%3E" />
+    <script>
+        // Antes del primer pintado: evita el parpadeo de tema, vista y barra lateral.
+        (function () {
+            var tema = null, vista = null, barra = null;
+            try {
+                tema = localStorage.getItem('tema');
+                vista = localStorage.getItem('vista');
+                barra = localStorage.getItem('sidebar');
+            } catch (e) { }
+            // Claro por defecto: oscuro solo si el usuario lo eligió con el botón.
+            document.documentElement.classList.toggle('dark', tema === 'dark');
+            document.documentElement.dataset.sidebar = barra === 'mini' ? 'mini' : 'full';
+            document.documentElement.dataset.vista = vista === 'grid' ? 'grid' : 'table';
+        })();
+    </script>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" />
+    <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: { extend: { fontFamily: { sans: ['Figtree', 'system-ui', 'sans-serif'] } } }
+        };
+    </script>
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/perfil.css" asp-append-version="true" />
+</head>
+<body class="min-h-screen font-sans antialiased">
+    <a href="#contenido" class="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-[70] btn btn-primary">Saltar al contenido</a>
+
+    <div id="velo" class="fixed inset-0 z-30 hidden bg-slate-900/50 lg:!hidden" data-menu-cerrar></div>
+
+    <div class="mx-auto flex max-w-[1600px] gap-4 p-3 lg:p-5">
+        <aside id="sidebar" aria-label="Navegación principal"
+               class="panel fixed inset-y-3 left-3 z-40 flex w-60 -translate-x-[110%] flex-col p-4 transition-transform max-lg:invisible lg:sticky lg:top-5 lg:h-[calc(100vh-2.5rem)] lg:translate-x-0">
+            <div class="side-cabecera mb-6 flex items-center gap-2">
+                <a class="logo-marca flex min-w-0 flex-1 items-center gap-3 px-1 text-xl font-bold" asp-controller="Libros" asp-action="Index" title="Biblioteca">
+                    <span class="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-indigo-500 to-violet-500 text-white"><i class="bi bi-book-half"></i></span>
+                    <span class="texto-side">Biblioteca</span>
+                </a>
+                <button type="button" id="btnSidebar" class="btn-sidebar max-lg:!hidden" aria-controls="sidebar" aria-expanded="true"
+                        aria-label="Contraer barra lateral" title="Contraer barra lateral">
+                    <i class="bi bi-chevron-left" aria-hidden="true"></i>
+                </button>
+            </div>
+
+            <nav class="flex flex-col gap-1">
+                <a class="nav-item-side" asp-controller="Libros" asp-action="Index" aria-current="@Activo("Libros")" title="Catálogo"><i class="bi bi-journals"></i><span class="texto-side">Catálogo</span></a>
+                @if (esUsuario || esAdmin)
+                {
+                    <a class="nav-item-side" asp-controller="Autores" asp-action="Index" aria-current="@Activo("Autores")" title="Autores"><i class="bi bi-person-lines-fill"></i><span class="texto-side">Autores</span></a>
+                }
+                @if (esAdmin)
+                {
+                    <a class="nav-item-side" asp-controller="Papelera" asp-action="Index" aria-current="@Activo("Papelera")" title="Papelera"><i class="bi bi-trash3"></i><span class="texto-side">Papelera</span></a>
+                    <a class="nav-item-side" asp-controller="Disponibilidad" asp-action="Index" aria-current="@Activo("Disponibilidad")" title="Disponibilidad"><i class="bi bi-clock-history"></i><span class="texto-side">Disponibilidad</span></a>
+                }
+            </nav>
+
+            @if (!autenticado)
+            {
+                <div class="side-invitacion mt-auto rounded-2xl bg-indigo-500/10 p-4 text-center text-sm">
+                    <p class="texto-side mb-3">Inicia sesión para registrar y editar libros.</p>
+                    <a class="btn btn-primary w-full" asp-controller="Account" asp-action="Login" title="Ingresar">
+                        <i class="bi bi-box-arrow-in-right"></i><span class="texto-side">Ingresar</span>
+                    </a>
+                </div>
+            }
+        </aside>
+
+        <div class="flex min-w-0 flex-1 flex-col gap-4">
+            <header class="relative z-20 flex flex-wrap items-center gap-2">
+                <button type="button" class="icono-barra lg:hidden" data-menu-abrir aria-controls="sidebar" aria-expanded="false" aria-label="Mostrar menú">
+                    <i class="bi bi-list"></i>
+                </button>
+
+                <div class="relative order-last w-full sm:order-none sm:w-auto sm:max-w-sm sm:flex-1">
+                    <i class="bi bi-search pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 opacity-50"></i>
+                    @if (enCatalogo)
+                    {
+                        @* En el catálogo este campo forma parte del formulario de filtros. *@
+                        <input type="search" name="q" form="formFiltros" value="@Context.Request.Query["q"]" class="form-control !pl-9"
+                               placeholder="Título, ISBN o autor" aria-label="Buscar libros" />
+                    }
+                    else
+                    {
+                        <form asp-controller="Libros" asp-action="Index" method="get" role="search">
+                            <input type="search" name="q" class="form-control !pl-9" placeholder="Título, ISBN o autor" aria-label="Buscar libros" />
+                        </form>
+                    }
+                </div>
+
+                <div class="ml-auto flex items-center gap-2">
+                    <button type="button" class="icono-barra" id="btnTema" role="switch" aria-checked="false" aria-label="Modo oscuro" title="Modo oscuro">
+                        <i class="bi bi-moon-stars dark:!hidden"></i>
+                        <i class="bi bi-sun !hidden dark:!inline-block"></i>
+                    </button>
+
+                    <details class="menu relative" id="menuAvisos" data-usuario="@nombre">
+                        <summary class="icono-barra relative" aria-label="Avisos" title="Avisos">
+                            <i class="bi bi-bell"></i>
+                            <span id="avisosContador" class="absolute -right-1 -top-1 hidden h-4 min-w-[1rem] rounded-full bg-rose-500 px-1 text-center text-[10px] font-bold leading-4 text-white"></span>
+                        </summary>
+                        <div class="panel menu-panel w-80 max-w-[calc(100vw-2rem)] p-3 text-sm">
+                            <div class="mb-2 flex items-center justify-between gap-2">
+                                <p class="font-semibold">Avisos</p>
+                                <button type="button" id="avisosTodos" class="btn btn-sm btn-outline-secondary" disabled>
+                                    <i class="bi bi-check2-all"></i>Marcar todas como leídas
+                                </button>
+                            </div>
+                            <ul id="avisosLista" class="flex max-h-72 flex-col gap-2 overflow-y-auto"></ul>
+                            <p id="avisosVacio" class="text-muted">No hay avisos.</p>
+                        </div>
+                    </details>
+
+                    @if (autenticado)
+                    {
+                        @await Component.InvokeAsync("MenuPerfil")
+                    }
+                    else
+                    {
+                        <a class="btn btn-outline-secondary" asp-controller="Account" asp-action="Login">Ingresar</a>
+                        <a class="btn btn-primary" asp-controller="Account" asp-action="Register">Crear cuenta</a>
+                    }
+                </div>
+            </header>
+
+            <main id="contenido" class="min-w-0 flex-1">
+                @RenderBody()
+            </main>
+
+            <footer class="text-muted py-2 text-center text-sm">
+                Biblioteca. Donde cada libro encuentra a su lector. @DateTime.Now.Year
+            </footer>
+        </div>
+    </div>
+
+    <div id="toastContainer" class="fixed right-3 top-3 z-[60] flex w-[min(22rem,calc(100vw-1.5rem))] flex-col gap-2" aria-live="polite">
+        @foreach (var t in toasts)
+        {
+            <div class="toast toast-@t.Tipo" role="alert">
+                <span class="toast-body">@t.Mensaje</span>
+                <button type="button" class="toast-cerrar" aria-label="Cerrar"><i class="bi bi-x-lg"></i></button>
+            </div>
+        }
+    </div>
+
+    @if (esAdmin)
+    {
+        @* Confirmación de borrado individual (ficha del libro) *@
+        <dialog id="confirmDeleteModal" class="modal" aria-labelledby="confirmDeleteLabel">
+            <h2 class="modal-title" id="confirmDeleteLabel">Confirmar eliminación</h2>
+            <form method="post" id="confirmDeleteForm">
+                @Html.AntiForgeryToken()
+                <p class="mb-2">¿Seguro que deseas eliminar <strong id="confirmDeleteName"></strong>?</p>
+                <p class="text-muted text-sm">Si está Activo pasará a Inactivo; si ya está Inactivo se enviará a la Papelera, desde donde podrás restaurarlo.</p>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-modal-close>Cancelar</button>
+                    <button type="submit" class="btn btn-danger"><i class="bi bi-trash3"></i>Sí, eliminar</button>
+                </div>
+            </form>
+        </dialog>
+    }
+
+    @if (autenticado)
+    {
+        <dialog id="formModal" class="modal modal-form" aria-labelledby="formModalTitle" data-static>
+            <button type="button" class="modal-x" data-modal-close aria-label="Cerrar"><i class="bi bi-x-lg"></i></button>
+            <div class="modal-cuerpo"></div>
+        </dialog>
+    }
+
+    <script src="~/js/ui.js" asp-append-version="true"></script>
+    <script src="~/js/api-client.js" asp-append-version="true"></script>
+    <script src="~/js/perfil.js" asp-append-version="true"></script>
+    @if (autenticado)
+    {
+        <partial name="_ValidationScriptsPartial" />
+        <script src="~/js/libro-form.js" asp-append-version="true"></script>
+        <script src="~/js/modal-form.js" asp-append-version="true"></script>
+    }
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

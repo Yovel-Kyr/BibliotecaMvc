@@ -1,0 +1,44 @@
+name: CI
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  build-test:
+    runs-on: ubuntu-latest
+    services:
+      sql:
+        image: mcr.microsoft.com/mssql/server:2022-latest
+        env:
+          ACCEPT_EULA: "Y"
+          MSSQL_SA_PASSWORD: "Pruebas_Ci_2024"
+        ports:
+          - 1433:1433
+    env:
+      BIBLIOTECA_TEST_SQL: "Server=localhost,1433;User Id=sa;Password=Pruebas_Ci_2024;TrustServerCertificate=True"
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: Restore
+        run: dotnet restore BibliotecaMvc.sln
+
+      - name: Build
+        run: dotnet build BibliotecaMvc.sln --configuration Release --no-restore
+
+      - name: Test
+        run: dotnet test BibliotecaMvc.sln --configuration Release --no-build --verbosity normal
+
+  docker:
+    needs: build-test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build Docker image
+        run: docker build -t biblioteca-mvc:${{ github.sha }} .

@@ -1,0 +1,33 @@
+@model Autor
+@{
+    var hoy = DateTime.Today.ToString("yyyy-MM-dd");
+}
+
+<p class="form-note">Los campos con * son obligatorios.</p>
+<div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+<input type="hidden" asp-for="Id" />
+
+<div class="row mb-6">
+    <div class="col-md-6">
+        <label asp-for="Nombre" class="form-label required"></label>
+        <input asp-for="Nombre" class="form-control" placeholder="Nombre completo" />
+        <span asp-validation-for="Nombre" class="text-danger"></span>
+    </div>
+    <div class="col-md-3">
+        <label asp-for="Nacionalidad" class="form-label required"></label>
+        <input asp-for="Nacionalidad" class="form-control" placeholder="Ej. Ecuador" />
+        <span asp-validation-for="Nacionalidad" class="text-danger"></span>
+    </div>
+    <div class="col-md-3">
+        <label asp-for="FechaNacimiento" class="form-label required"></label>
+        <input asp-for="FechaNacimiento" type="date" class="form-control" min="1000-01-01" max="@hoy" />
+        <span asp-validation-for="FechaNacimiento" class="text-danger"></span>
+    </div>
+    @if (Model.Id != 0)
+    {
+        <div class="col-md-3">
+            <label class="form-label">Estado</label>
+            <input type="text" class="form-control" value="@Model.Estado" readonly tabindex="-1" style="pointer-events: none;" />
+        </div>
+    }
+</div>

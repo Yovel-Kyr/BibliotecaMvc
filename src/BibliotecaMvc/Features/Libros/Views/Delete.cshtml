@@ -1,0 +1,13 @@
+
+@model Libro
+@{ ViewData["Title"] = "Eliminar libro"; }
+
+<div class="panel mx-auto max-w-xl p-6">
+    <h1 class="mb-3 text-xl font-bold">Confirmar eliminación</h1>
+    <p class="mb-4">¿Seguro que deseas eliminar <strong>@Model.Titulo</strong> (@Model.Autor.Nombre, @Model.AnioPublicacion)?</p>
+    <form asp-action="DeleteConfirmed" asp-route-id="@Model.Id" method="post" class="flex gap-2">
+        @Html.AntiForgeryToken()
+        <button type="submit" class="btn btn-danger">Confirmar</button>
+        <a class="btn btn-outline-secondary" asp-action="Details" asp-route-id="@Model.Id">Cancelar</a>
+    </form>
+</div>

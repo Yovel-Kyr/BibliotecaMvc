@@ -1,0 +1,52 @@
+@model LoginViewModel
+@{ ViewData["Title"] = "Iniciar sesión"; }
+
+<div class="mx-auto max-w-md py-6">
+    <div class="panel overflow-hidden">
+        <div class="banner !rounded-none px-6 py-7 text-center">
+            <i class="bi bi-person-lock text-4xl"></i>
+            <h1 class="mt-1 text-2xl font-bold">Iniciar sesión</h1>
+        </div>
+        <div class="p-6">
+            <form asp-action="Login" asp-route-returnUrl="@ViewData["ReturnUrl"]" method="post">
+                <p class="form-note">Los campos con * son obligatorios.</p>
+                <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+                <div class="mb-4">
+                    <label asp-for="Email" class="form-label required"></label>
+                    <input asp-for="Email" class="form-control" autocomplete="username" placeholder="nombre@correo.com" />
+                    <span asp-validation-for="Email" class="text-danger"></span>
+                </div>
+                <div class="mb-4">
+                    <label asp-for="Password" class="form-label required"></label>
+                    <div class="input-group">
+                        <input asp-for="Password" class="form-control" autocomplete="current-password" />
+                        <button type="button" class="btn btn-outline-secondary btn-toggle-password" data-target="Password"
+                                title="Mostrar u ocultar contraseña" aria-label="Mostrar u ocultar contraseña"><i class="bi bi-eye"></i></button>
+                    </div>
+                    <span asp-validation-for="Password" class="text-danger"></span>
+                </div>
+                <div class="form-check mb-4">
+                    <input asp-for="RememberMe" class="form-check-input" />
+                    <label asp-for="RememberMe"></label>
+                </div>
+                <button type="submit" class="btn btn-primary w-full"><i class="bi bi-box-arrow-in-right"></i>Ingresar</button>
+            </form>
+            <p class="mt-4 text-center text-sm">¿No tienes cuenta? <a class="font-semibold underline" asp-action="Register">Regístrate</a></p>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        document.querySelectorAll('.btn-toggle-password').forEach((btn) => {
+            btn.addEventListener('click', () => {
+                const input = document.getElementById(btn.dataset.target);
+                if (!input) return;
+                const mostrar = input.type === 'password';
+                input.type = mostrar ? 'text' : 'password';
+                btn.querySelector('i').className = mostrar ? 'bi bi-eye-slash' : 'bi bi-eye';
+            });
+        });
+    </script>
+}

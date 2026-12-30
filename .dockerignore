@@ -1,0 +1,8 @@
+**/bin/
+**/obj/
+.git/
+.github/
+.env
+*.md
+**/.vs/
+**/App_Data/

@@ -1,0 +1,61 @@
+@model EditarPerfilViewModel
+@{
+    ViewData["Title"] = "Editar perfil";
+    var actual = Model.Actual!;
+    var campoObjetivo = Context.Request.Query["campo"].ToString();
+}
+
+<div class="mx-auto max-w-3xl py-2">
+    <div class="panel overflow-hidden">
+        <div class="banner !rounded-none px-6 py-4">
+            <div class="flex items-center gap-3">
+                <span class="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-white/15 text-2xl">
+                    <i class="bi bi-person-gear"></i>
+                </span>
+                <div>
+                    <h1 class="text-xl font-bold leading-tight">Editar perfil</h1>
+                    <p class="text-xs text-white/85">Los campos con * son obligatorios.</p>
+                </div>
+            </div>
+        </div>
+
+        <partial name="_PerfilEditor" model="Model" />
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        (function () {
+            const campoObjetivo = @Json.Serialize(campoObjetivo);
+            const boxes = Array.from(document.querySelectorAll('[data-campo-box]'));
+            const btnTodos = document.getElementById('btnMostrarTodos');
+
+            if (campoObjetivo && boxes.some(b => b.dataset.campoBox === campoObjetivo)) {
+                boxes.forEach(box => {
+                    const coincide = box.dataset.campoBox === campoObjetivo;
+                    box.classList.toggle('hidden', !coincide);
+                    if (coincide) {
+                        box.classList.add('ring-2', 'ring-[var(--marca)]', 'rounded-xl', 'p-2');
+                        const control = box.querySelector('input:not([type="hidden"]):not([type="radio"]), textarea');
+                        if (control) {
+                            control.focus();
+                            if (typeof control.setSelectionRange === 'function' && control.type !== 'file') {
+                                const len = control.value.length;
+                                control.setSelectionRange(len, len);
+                            }
+                        }
+                    }
+                });
+                if (btnTodos) {
+                    btnTodos.classList.remove('hidden');
+                    btnTodos.addEventListener('click', function () {
+                        boxes.forEach(box => {
+                            box.classList.remove('hidden', 'ring-2', 'ring-[var(--marca)]', 'p-2');
+                        });
+                        btnTodos.classList.add('hidden');
+                    });
+                }
+            }
+        })();
+    </script>
+}

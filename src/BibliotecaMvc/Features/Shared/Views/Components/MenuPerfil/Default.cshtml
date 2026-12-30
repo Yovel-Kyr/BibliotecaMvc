@@ -1,0 +1,19 @@
+@model PerfilDto
+
+<details class="menu relative">
+    <summary class="flex cursor-pointer list-none items-center gap-2 rounded-full" aria-label="Menú de perfil">
+        <partial name="_Avatar" model="Model" />
+        @if (User.IsInRole("Admin"))
+        {
+            <span class="badge badge-admin">Admin</span>
+        }
+    </summary>
+
+    <div class="panel menu-panel w-56 p-2 text-sm">
+        <a class="nav-item-side" asp-controller="Perfil" asp-action="Index"><i class="bi bi-person-vcard"></i>Ver perfil</a>
+        <a data-modal-form class="nav-item-side" asp-controller="Perfil" asp-action="Editar"><i class="bi bi-pencil-square"></i>Editar perfil</a>
+        <form asp-controller="Account" asp-action="Logout" method="post" class="mt-1 border-t border-slate-400/20 pt-1">
+            <button type="submit" class="nav-item-side w-full"><i class="bi bi-box-arrow-right"></i>Salir</button>
+        </form>
+    </div>
+</details>

@@ -1,0 +1,27 @@
+@model Autor
+@{
+    var modal = Context.Request.EsModal();
+    var nuevo = Model.Id == 0;
+}
+@if (modal)
+{
+    <h2 class="modal-title" id="formModalTitle"><i class="bi @(nuevo ? "bi-person-plus" : "bi-pencil-square") mr-2 text-indigo-500"></i>@(nuevo ? "Nuevo autor" : "Editar autor")</h2>
+    @if (TempData["Warning"] is string aviso)
+    {
+        <div class="alert alert-warning" role="alert">@aviso</div>
+    }
+}
+<form asp-action="@(nuevo ? "Create" : "Edit")" asp-route-id="@(nuevo ? null : Model.Id.ToString())" method="post" class="@(modal ? "" : "panel p-5 sm:p-7")">
+    <partial name="_AutorForm" model="Model" />
+    <div class="@(modal ? "modal-footer" : "flex flex-wrap gap-2")">
+        @if (modal)
+        {
+            <button type="button" class="btn btn-outline-secondary" data-modal-close>Cancelar</button>
+        }
+        <button type="submit" class="btn btn-primary"><i class="bi bi-save"></i>@(nuevo ? "Guardar" : "Guardar cambios")</button>
+        @if (!modal)
+        {
+            <a class="btn btn-outline-secondary" asp-action="Index">Cancelar</a>
+        }
+    </div>
+</form>

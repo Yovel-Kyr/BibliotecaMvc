@@ -1,0 +1,35 @@
+@{ ViewData["Title"] = "Disponibilidad"; }
+
+<div class="mb-2 flex flex-wrap items-center justify-between gap-2">
+    <h1 class="text-2xl font-bold"><i class="bi bi-clock-history mr-2 text-indigo-500"></i>Disponibilidad</h1>
+    <span class="badge badge-book" id="reloj" aria-live="off">Hora del servidor: --:--</span>
+</div>
+<div class="panel mb-4 flex flex-wrap items-center justify-between gap-3 p-4">
+    <p class="text-muted">Elige una sección y define cuándo se puede usar cada acción.</p>
+    <div class="flex flex-wrap gap-2">
+        <div class="input-group">
+            <label class="input-group-text" for="filtroEstado"><i class="bi bi-funnel"></i>Estado</label>
+            <select id="filtroEstado" class="form-select">
+                <option value="">Todos</option>
+                <option value="disponible">Disponible</option>
+                <option value="fuera">Fuera de horario</option>
+                <option value="limitado">Con horario limitado</option>
+                <option value="libre">Sin límite de horario</option>
+            </select>
+        </div>
+        <div class="input-group">
+            <label class="input-group-text" for="zona"><i class="bi bi-globe-americas"></i>Zona horaria</label>
+            <select id="zona" class="form-select" disabled></select>
+            <button type="button" id="guardarZona" class="btn btn-primary" disabled aria-label="Guardar zona horaria" title="Guardar zona horaria"><i class="bi bi-save"></i></button>
+        </div>
+    </div>
+</div>
+
+<ul class="nav-tabs mb-4" id="secciones" role="tablist"></ul>
+<div class="tab-content" id="paneles">
+    <p class="text-muted text-center">Cargando…</p>
+</div>
+
+@section Scripts {
+    <script src="~/js/disponibilidad.js" asp-append-version="true"></script>
+}
