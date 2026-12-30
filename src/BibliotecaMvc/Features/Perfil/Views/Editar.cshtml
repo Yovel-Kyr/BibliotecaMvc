@@ -7,15 +7,16 @@
 
 <div class="mx-auto max-w-3xl py-2">
     <div class="panel overflow-hidden">
-        <div class="banner !rounded-none px-6 py-4">
-            <div class="flex items-center gap-3">
-                <span class="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-white/15 text-2xl">
-                    <i class="bi bi-person-gear"></i>
-                </span>
-                <div>
-                    <h1 class="text-xl font-bold leading-tight">Editar perfil</h1>
-                    <p class="text-xs text-white/85">Los campos con * son obligatorios.</p>
+        <div class="banner !rounded-none px-6 py-5">
+            <div class="flex flex-col items-center gap-2 text-center sm:flex-row sm:text-left">
+                <div class="avatar-xl shrink-0"><partial name="_Avatar" model="actual" /></div>
+                <div class="min-w-0 flex-1">
+                    <h1 class="truncate text-2xl font-bold">@actual.NombreVisible</h1>
+                    <p class="truncate text-sm text-white/85">@actual.Email</p>
                 </div>
+                <a class="btn btn-outline-secondary shrink-0" asp-action="Index">
+                    <i class="bi bi-arrow-left"></i>Ver perfil
+                </a>
             </div>
         </div>
 

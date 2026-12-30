@@ -17,7 +17,7 @@ public class LibroService : ILibroService
 
     public async Task<PaginatedList<Libro>> ListAsync(LibroQuery q)
     {
-        // Solo se concatenan fragmentos constantes; los valores van como parámetros.
+        
         var filtros = new List<string> { "l.Estado <> 2", "a.Estado <> 2" };
         var term = string.IsNullOrWhiteSpace(q.Search) ? null : q.Search.Trim().ToLower();
         if (q.SoloActivos) filtros.Add("l.Estado = 0");
@@ -36,7 +36,7 @@ public class LibroService : ILibroService
         var paginas = Math.Max(1, (int)Math.Ceiling(total / (double)tamano));
         var pagina = Math.Clamp(q.Page, 1, paginas);
 
-        // Lista blanca: el texto del usuario nunca llega al ORDER BY.
+        
         var orden = q.Sort switch
         {
             "titulo_desc" => "l.Titulo DESC",
@@ -67,13 +67,13 @@ public class LibroService : ILibroService
             Isbn = input.Isbn,
             AnioPublicacion = AnioValido(input),
             Precio = input.Precio!.Value,
-            Stock = input.Stock!.Value,
+            Stock = StockValido(input),
             AutorId = input.AutorId!.Value,
             Estado = EstadoRegistro.Activo
         };
         libro.StockMinimo = input.StockMinimo ?? libro.StockMinimo;
 
-        // SCOPE_IDENTITY y no OUTPUT: la tabla tiene un trigger.
+        
         libro.Id = await _db.EscalarAsync<int>("""
             INSERT INTO dbo.Libros (Titulo, Isbn, AnioPublicacion, Precio, Stock, StockMinimo, AutorId, Estado)
             VALUES (@titulo, @isbn, @anio, @precio, @stock, @stockMinimo, @autorId, 0);
@@ -98,7 +98,7 @@ public class LibroService : ILibroService
             """, default,
             P.Int("@id", id), P.Texto("@titulo", input.Titulo.Trim()), P.Texto("@isbn", input.Isbn),
             P.Int("@anio", AnioValido(input)), P.Decimal("@precio", input.Precio!.Value, 10),
-            P.Int("@stock", input.Stock!.Value), P.Int("@stockMinimo", input.StockMinimo),
+            P.Int("@stock", StockValido(input)), P.Int("@stockMinimo", input.StockMinimo),
             P.Int("@autorId", input.AutorId!.Value), P.Int("@estado", estado)) > 0;
     }
 
@@ -109,14 +109,14 @@ public class LibroService : ILibroService
     public async Task<bool> DeleteAsync(int id) =>
         (await DeleteManyAsync(new[] { id })).NoEncontrados == 0;
 
-    // Activo -> Inactivo; Inactivo -> Papelera (borrado lógico). Todo o nada.
+    
     public async Task<ResumenEliminacion> DeleteManyAsync(IEnumerable<int> ids)
     {
         var pedidos = ids.Distinct().ToList();
         if (pedidos.Count == 0) return new ResumenEliminacion(0, 0);
         var (nombres, parametros) = P.Lista(pedidos);
 
-        // Primero los ya inactivos, para no eliminar los que se inactivan en este mismo lote.
+        
         var (inactivados, eliminados) = (await _db.ConsultarAsync($"""
             SET XACT_ABORT ON;
             DECLARE @inactivados int, @eliminados int;
@@ -153,7 +153,7 @@ public class LibroService : ILibroService
                 default, P.Int("@id", id));
             return filas > 0 ? RestoreResult.Ok : RestoreResult.NoEncontrado;
         }
-        catch (SqlException ex) when (ex.Number is 2601 or 2627) // índice único: carrera con otro alta
+        catch (SqlException ex) when (ex.Number is 2601 or 2627)
         {
             return RestoreResult.IsbnDuplicado;
         }
@@ -169,6 +169,9 @@ public class LibroService : ILibroService
 
         if (await IsbnEnUsoAsync(input.Isbn, excludeId))
             errors[nameof(LibroInput.Isbn)] = "Ya existe un libro con ese ISBN.";
+
+        if (ReglaStock.Validar(input.Stock) is { } errorStock)
+            errors[nameof(LibroInput.Stock)] = errorStock;
 
         if (input.Estado is { } estado && !estado.EsEditable())
             errors[nameof(LibroInput.Estado)] = "El estado solo puede ser Activo o Inactivo.";
@@ -204,7 +207,13 @@ public class LibroService : ILibroService
         return new SelectList(autores, "Id", "Nombre", selectedId);
     }
 
-    // Última barrera antes de escribir, además de los atributos de validación.
+   
+    
+    private static int StockValido(LibroInput input) =>
+        ReglaStock.Validar(input.Stock) is { } error
+            ? throw new ArgumentOutOfRangeException(nameof(input), error)
+            : input.Stock!.Value;
+
     private static int AnioValido(LibroInput input) =>
         input.AnioPublicacion is { } anio && anio <= DateTime.Today.Year
             ? anio

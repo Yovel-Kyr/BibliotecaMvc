@@ -1,5 +1,3 @@
-// Formularios de crear/editar en <dialog>. La sesión viaja en la cookie JWT HttpOnly
-// (same-origin) y el token antiforgery va dentro del FormData.
 (function () {
     var modal = document.getElementById('formModal');
     if (!modal) return;
@@ -83,7 +81,7 @@
         boton.disabled = true;
         try {
             var res = await pedir(form.getAttribute('action'), { method: 'POST', body: new FormData(form) });
-            // Guardado: recargar conserva filtros y página, y muestra el toast de TempData.
+            
             if (res.ok && !res.redirected) { location.reload(); return; }
             if (actual !== turno) return;
             if (res.status === 400) {
@@ -110,7 +108,7 @@
         abrir(enlace.href);
     });
 
-    // Clic fuera: solo cierra si no hay cambios, para no perder lo escrito.
+    
     modal.addEventListener('input', function () { modificado = true; });
     modal.addEventListener('change', function () { modificado = true; });
     modal.addEventListener('mousedown', function (ev) { pulsadoFuera = ev.target === modal; });
@@ -118,7 +116,7 @@
         if (ev.target === modal && pulsadoFuera && !modificado) modal.close();
     });
 
-    // Cubre ESC, botones y clic fuera.
+    
     modal.addEventListener('close', function () {
         turno++;
         cuerpo.innerHTML = '';

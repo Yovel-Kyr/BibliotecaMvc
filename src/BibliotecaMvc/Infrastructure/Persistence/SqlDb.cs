@@ -3,7 +3,6 @@ using Microsoft.Data.SqlClient;
 
 namespace BibliotecaMvc.Infrastructure.Persistence;
 
-/// <summary>Acceso ADO.NET mínimo. Todo valor externo viaja como SqlParameter.</summary>
 public sealed class SqlDb
 {
     private readonly string _cadena;

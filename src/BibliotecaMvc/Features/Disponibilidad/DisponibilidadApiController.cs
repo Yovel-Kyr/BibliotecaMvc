@@ -4,9 +4,9 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace BibliotecaMvc.Features.Disponibilidad;
 
+[Authorize(Roles = "Admin")]
 [ApiController]
 [Route("api/disponibilidad")]
-[Authorize(Roles = "Admin")]
 [SinRestriccionHoraria]
 public class DisponibilidadApiController : ControllerBase
 {
@@ -16,6 +16,7 @@ public class DisponibilidadApiController : ControllerBase
     public DisponibilidadApiController(IDisponibilidadService service, RegistroModulos registro)
         => (_service, _registro) = (service, registro);
 
+    [Authorize(Roles = "Admin")]
     [HttpGet]
     [ResponseCache(NoStore = true)]
     public async Task<ActionResult<IEnumerable<DisponibilidadDto>>> List(CancellationToken ct) =>
@@ -25,6 +26,7 @@ public class DisponibilidadApiController : ControllerBase
             .ThenBy(e => Array.IndexOf(RegistroModulos.Operaciones, e.Config.Clave.Split('.')[^1]))
             .Select(ToDto));
 
+    [Authorize(Roles = "Admin")]
     [HttpGet("zona")]
     [ResponseCache(NoStore = true)]
     public async Task<ActionResult<object>> Zona(CancellationToken ct)
@@ -36,6 +38,7 @@ public class DisponibilidadApiController : ControllerBase
         return Ok(new { zonaHoraria = actual, zonas = zonas.Append(actual).Distinct().Order() });
     }
 
+    [Authorize(Roles = "Admin")]
     [HttpPut("zona")]
     public async Task<IActionResult> UpdateZona(ZonaHorariaInput input, CancellationToken ct)
     {
@@ -45,6 +48,7 @@ public class DisponibilidadApiController : ControllerBase
         return ValidationProblem(title: "Uno o más campos no son válidos.", modelStateDictionary: ModelState);
     }
 
+    [Authorize(Roles = "Admin")]
     [HttpPut("{id:int}")]
     public async Task<ActionResult<DisponibilidadDto>> Update(int id, DisponibilidadInput input, CancellationToken ct)
     {

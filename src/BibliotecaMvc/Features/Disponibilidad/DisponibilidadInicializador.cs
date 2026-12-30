@@ -1,6 +1,5 @@
 namespace BibliotecaMvc.Features.Disponibilidad;
 
-/// <summary>Registra los módulos descubiertos que aún no existan (las tablas las crea 001_esquema.sql).</summary>
 public static class DisponibilidadInicializador
 {
     public static async Task InicializarAsync(IServiceProvider sp)

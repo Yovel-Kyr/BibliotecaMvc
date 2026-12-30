@@ -10,13 +10,10 @@ public interface IAutorService
     Task CrearAsync(Autor autor, CancellationToken ct = default);
     Task<bool> ActualizarAsync(int id, string nombre, string nacionalidad, DateOnly? nacimiento,
         EstadoRegistro? estado = null, CancellationToken ct = default);
-    /// <summary>null: no existe; false: ya estaba activo.</summary>
     Task<bool?> ActivarAsync(int id, CancellationToken ct = default);
     Task<ResumenEliminacion> EliminarAsync(IEnumerable<int> ids, CancellationToken ct = default);
     Task<List<Autor>> ListarEliminadosAsync(CancellationToken ct = default);
-    /// <summary>Devuelve el nombre, o null si no estaba en la papelera.</summary>
     Task<string?> RestaurarAsync(int id, CancellationToken ct = default);
-    /// <summary>Nombre null: no está en papelera. Borrado false: tiene libros asociados.</summary>
     Task<(string? Nombre, bool Borrado)> EliminarPermanenteAsync(int id, CancellationToken ct = default);
 }
 
@@ -102,7 +99,7 @@ public class AutorService : IAutorService
         return await ObtenerAsync(id, ct) is null ? null : false;
     }
 
-    // Activo -> Inactivo; Inactivo sin libros -> Papelera; Inactivo con libros -> omitido.
+    
     public async Task<ResumenEliminacion> EliminarAsync(IEnumerable<int> ids, CancellationToken ct = default)
     {
         var pedidos = ids.Distinct().ToList();
@@ -148,7 +145,7 @@ public class AutorService : IAutorService
         var nombre = await NombreEnPapeleraAsync(id, ct);
         if (nombre is null) return (null, false);
 
-        // La FK también lo impide; NOT EXISTS evita provocar la excepción.
+        
         var filas = await _db.EjecutarAsync("""
             DELETE FROM dbo.Autores
             WHERE Id = @id AND Estado = 2

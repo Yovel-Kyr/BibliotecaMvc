@@ -1,4 +1,4 @@
--- Datos iniciales idempotentes. Los usuarios y roles los crea Identity (DbSeeder).
+-- Datos iniciales
 SET XACT_ABORT ON;
 
 IF NOT EXISTS (SELECT 1 FROM dbo.ConfiguracionesCatalogo WHERE Id = 1)

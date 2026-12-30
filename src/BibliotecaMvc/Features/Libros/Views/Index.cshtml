@@ -42,7 +42,7 @@
     </div>
 </section>
 
-@* Búsqueda / filtro: el campo "q" está en la barra superior (form="formFiltros"). *@
+@* Búsqueda / filtro *@
 <form method="get" asp-action="Index" id="formFiltros" class="panel mb-4 flex flex-wrap gap-2 p-3">
     <div class="min-w-[12rem] flex-1">
         @Html.DropDownList("autorId", Model.Autores, "Todos los autores", new { @class = "form-select", aria_label = "Autor" })

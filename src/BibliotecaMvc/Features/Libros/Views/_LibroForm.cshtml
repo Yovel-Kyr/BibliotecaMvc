@@ -54,12 +54,13 @@
     }
     <div class="col-md-6">
         <label asp-for="Stock" class="form-label required"></label>
-        <input asp-for="Stock" class="form-control" type="number" min="0" data-stock-minimo="@stockMinimo" inputmode="numeric" placeholder="0" />
+        <input asp-for="Stock" class="form-control" type="number" required min="0" step="1" data-stock-minimo="@stockMinimo"
+               data-msg-required="@ReglaStock.Obligatorio" data-msg-min="@ReglaStock.Invalido" data-msg-step="@ReglaStock.Invalido"
+               inputmode="numeric" placeholder="0" />
         <span asp-validation-for="Stock" class="text-danger"></span>
-        @if (!esAdmin)
-        {
-            <div class="pw-hint">Máximo permitido para este libro: @stockMinimo.</div>
-        }
+        <div id="stockAviso" class="mt-1 text-sm text-amber-600" role="status" hidden>
+            Aviso: stock bajo (igual o menor al mínimo). Puede guardar de todos modos.
+        </div>
     </div>
 
     @if (esAdmin)

@@ -25,7 +25,7 @@
         var btnConfirmar = document.getElementById('btnConfirmarBulk');
         var contador = document.getElementById('contadorSel');
 
-        // Solo cuentan las casillas habilitadas (las de la vista visible).
+        // Solo cuentan las casillas seleccionadas.
         function filas() { return Array.from(document.querySelectorAll('.chk-fila:not(:disabled)')); }
 
         function mostrar(idItem, idNum, n) {

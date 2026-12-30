@@ -1,9 +1,5 @@
 namespace BibliotecaMvc.Features.Perfil;
 
-/// <summary>
-/// Datos de perfil sobre AspNetUsers con SQL explícito.
-/// Contraseñas, roles, bloqueo y alta de usuarios siguen en ASP.NET Core Identity.
-/// </summary>
 public class PerfilRepositorio
 {
     private readonly SqlDb _db;
@@ -27,7 +23,6 @@ public class PerfilRepositorio
         return filas.Count == 0 ? null : filas[0];
     }
 
-    /// <summary>false si otra petición modificó el usuario (ConcurrencyStamp distinto).</summary>
     public async Task<bool> GuardarAsync(ApplicationUser user, CancellationToken ct)
     {
         var nuevoSello = Guid.NewGuid().ToString();

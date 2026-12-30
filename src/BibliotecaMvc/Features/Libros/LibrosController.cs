@@ -26,8 +26,7 @@ public class LibrosController : Controller
 
     private bool Visible(Libro? libro) => libro is not null && (EsAdmin || libro.Estado == EstadoRegistro.Activo);
 
-    // Guarda el nuevo tope (solo Admin) y deja en el ViewModel el valor vigente.
-    // Devuelve true si se actualizó la configuración en BD.
+    
     private async Task<bool> AplicarPrecioMaximoAsync(LibroFormViewModel vm)
     {
         const string campo = nameof(LibroFormViewModel.PrecioMaximo);
@@ -36,7 +35,7 @@ public class LibrosController : Controller
 
         if (!EsAdmin)
         {
-            // Se descarta el valor enviado y también sus errores de validación.
+            
             ModelState.Remove(campo);
             vm.PrecioMaximo = null;
         }
@@ -44,7 +43,7 @@ public class LibrosController : Controller
         {
             if (vm.PrecioMaximo is not { } nuevo)
             {
-                // Campo vacío o ausente: se conserva el actual.
+                
                 ModelState.Remove(campo);
                 vm.PrecioMaximo = vigente;
             }
@@ -54,7 +53,7 @@ public class LibrosController : Controller
             }
             else if (nuevo != vigente)
             {
-                // El servicio persiste en BD y refresca IMemoryCache.
+                
                 await _catalogo.ActualizarPrecioMaximoAsync(nuevo, HttpContext.RequestAborted);
                 vigente = nuevo;
                 actualizado = true;
@@ -71,15 +70,11 @@ public class LibrosController : Controller
             TempData["Warning"] = $"El precio máximo se actualizó a ${precioMaximo:0.00}, pero el libro todavía no se ha guardado.";
     }
 
-    private void ValidarLimites(decimal? precio, int? stock, int stockMinimo, decimal precioMaximo)
+    private void ValidarLimites(decimal? precio, decimal precioMaximo)
     {
         if (precio.HasValue && precio.Value > precioMaximo)
             ModelState.AddModelError(nameof(LibroFormViewModel.Precio),
                 $"El precio no puede ser mayor a ${precioMaximo:0.00}.");
-
-        if (stock.HasValue && stock.Value > stockMinimo)
-            ModelState.AddModelError(nameof(LibroFormViewModel.Stock),
-                $"El stock {stock.Value} no puede ser mayor al stock mínimo {stockMinimo}.");
     }
 
     private static LibroFormViewModel MapearAForm(Libro libro, EstadoRegistro estadoOverride) => new()
@@ -144,13 +139,13 @@ public class LibrosController : Controller
         if (!EsAdmin) vm.StockMinimo = _stockMinimoPorDefecto;
         vm.StockMinimo ??= _stockMinimoPorDefecto;
 
-        // Antes de validar Precio, para que el nuevo tope aplique en este mismo guardado.
+        
         var topeActualizado = await AplicarPrecioMaximoAsync(vm);
 
         foreach (var (campo, mensaje) in await _service.ValidateBusinessRulesAsync(vm, null))
             ModelState.AddModelError(campo, mensaje);
 
-        ValidarLimites(vm.Precio, vm.Stock, vm.StockMinimo.Value, vm.PrecioMaximoVigente);
+        ValidarLimites(vm.Precio, vm.PrecioMaximoVigente);
 
         if (!ModelState.IsValid)
         {
@@ -192,13 +187,13 @@ public class LibrosController : Controller
         vm.Estado = actual!.Estado;
         if (!EsAdmin) vm.StockMinimo = actual.StockMinimo;
 
-        // Antes de validar Precio, para que el nuevo tope aplique en este mismo guardado.
+        
         var topeActualizado = await AplicarPrecioMaximoAsync(vm);
 
         foreach (var (campo, mensaje) in await _service.ValidateBusinessRulesAsync(vm, id))
             ModelState.AddModelError(campo, mensaje);
 
-        ValidarLimites(vm.Precio, vm.Stock, vm.StockMinimo ?? actual.StockMinimo, vm.PrecioMaximoVigente);
+        ValidarLimites(vm.Precio, vm.PrecioMaximoVigente);
 
         if (!ModelState.IsValid)
         {

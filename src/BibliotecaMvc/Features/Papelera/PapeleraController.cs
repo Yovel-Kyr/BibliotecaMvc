@@ -28,6 +28,7 @@ public class PapeleraController : Controller
     }
 
     // POST
+    [Authorize(Roles = "Admin")]
     [HttpPost("libros/{id:int}/restaurar")]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> RestoreLibro(int id)
@@ -37,22 +38,23 @@ public class PapeleraController : Controller
             case RestoreResult.NoEncontrado:
                 return NotFound();
             case RestoreResult.IsbnDuplicado:
-                TempData["Error"] = "No se puede restaurar: ya existe un libro activo con el mismo ISBN.";
+                TempData["Error"] = "No se puede restaurar el libro porque ya existe otro libro con el mismo ISBN.";
                 break;
             case RestoreResult.AutorEliminado:
-                TempData["Error"] = "No se puede restaurar: el autor de este libro está eliminado. Restaura primero al autor (pestaña Autores).";
+                TempData["Error"] = "No se puede restaurar este libro porque el autor de este libro está eliminado. Restaura primero al autor del libro.";
                 break;
             case RestoreResult.AutorInactivo:
-                TempData["Error"] = "No se puede restaurar: el autor de este libro está inactivo. Actívalo primero desde Autores → Editar.";
+                TempData["Error"] = "No se puede restaurar este libro porque el autor de este libro está inactivo. Actívalo primero desde Autores.";
                 break;
             default:
-                TempData["Success"] = "Libro restaurado como Activo. Ya vuelve a aparecer en el catálogo.";
+                TempData["Success"] = "Libro restaurado correctamente.";
                 break;
         }
         return RedirectToAction(nameof(Index), new { tab = "libros" });
     }
 
     // POST
+    [Authorize(Roles = "Admin")]
     [HttpPost("autores/{id:int}/restaurar")]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> RestoreAutor(int id)
@@ -60,11 +62,12 @@ public class PapeleraController : Controller
         var nombre = await _autores.RestaurarAsync(id);
         if (nombre is null) return NotFound();
 
-        TempData["Success"] = $"Autor «{nombre}» restaurado como Activo.";
+        TempData["Success"] = $"Autor «{nombre}» restaurado correctamente.";
         return RedirectToAction(nameof(Index), new { tab = "autores" });
     }
 
     // POST
+    [Authorize(Roles = "Admin")]
     [HttpPost("libros/{id:int}/eliminar-permanente")]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> DeleteLibroPermanente(int id)
@@ -77,6 +80,7 @@ public class PapeleraController : Controller
     }
 
     // POST
+    [Authorize(Roles = "Admin")]
     [HttpPost("autores/{id:int}/eliminar-permanente")]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> DeleteAutorPermanente(int id)
@@ -87,7 +91,7 @@ public class PapeleraController : Controller
         if (borrado)
             TempData["Success"] = $"Autor «{nombre}» eliminado permanentemente.";
         else
-            TempData["Error"] = $"No se puede eliminar permanentemente a «{nombre}» porque tiene libros asociados (activos, inactivos o en papelera).";
+            TempData["Error"] = $"No se puede eliminar permanentemente a «{nombre}» porque tiene libros asociados.";
 
         return RedirectToAction(nameof(Index), new { tab = "autores" });
     }

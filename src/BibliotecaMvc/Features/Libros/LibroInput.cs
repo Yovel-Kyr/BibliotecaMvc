@@ -27,8 +27,8 @@ public class LibroInput
     [DataType(DataType.Currency)]
     public decimal? Precio { get; set; }
 
-    [Required(ErrorMessage = "El stock es obligatorio.")]
-    [Range(0, 100000, ErrorMessage = "El stock debe estar entre 0 y 100000.")]
+    [Required(ErrorMessage = ReglaStock.Obligatorio)]
+    [Range(0, int.MaxValue, ErrorMessage = ReglaStock.Invalido)]
     public int? Stock { get; set; }
 
     [Range(0, 100000, ErrorMessage = "El stock mínimo debe estar entre 0 y 100000.")]
@@ -50,13 +50,15 @@ public class LibroFormViewModel : LibroInput
     [BindNever, ValidateNever]
     public SelectList? Autores { get; set; }
 
-    // Solo lo aplica un Admin; en el resto de usuarios se ignora.
+    
     [Range(0.01, ConfiguracionCatalogo.PrecioTopeAbsoluto,
         ErrorMessage = "El precio máximo debe estar entre 0.01 y 100000.")]
     [Display(Name = "Precio máximo")]
     public decimal? PrecioMaximo { get; set; }
 
-    // Valor guardado en BD: nunca se toma del formulario.
+    
     [BindNever, ValidateNever]
     public decimal PrecioMaximoVigente { get; set; }
 }
+
+

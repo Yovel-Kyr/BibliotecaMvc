@@ -53,20 +53,20 @@
             </fieldset>
 
             <div class="grid gap-3 sm:grid-cols-2">
-                <div data-campo-box="NombreCompleto">
-                    <label asp-for="NombreCompleto" class="form-label required"></label>
-                    <input asp-for="NombreCompleto" class="form-control" autocomplete="name" />
-                    <span asp-validation-for="NombreCompleto" class="text-danger"></span>
+                <div class="rounded-xl border border-[var(--linea)] bg-[var(--campo)]/70 p-3" data-campo-box="NombreCompleto">
+                <label asp-for="NombreCompleto" class="form-label required"></label>
+                <input asp-for="NombreCompleto" class="form-control" autocomplete="name" />
+                <span asp-validation-for="NombreCompleto" class="text-danger"></span>
                 </div>
-                <div data-campo-box="Telefono">
-                    <label asp-for="Telefono" class="form-label"></label>
-                    <input asp-for="Telefono" type="tel" class="form-control" autocomplete="tel" maxlength="20" />
-                    <span asp-validation-for="Telefono" class="text-danger"></span>
-                </div>
-                <div class="sm:col-span-2" data-campo-box="AcercaDe">
-                    <label asp-for="AcercaDe" class="form-label"></label>
-                    <textarea asp-for="AcercaDe" class="form-control" rows="2" maxlength="@ApplicationUser.AcercaDeMaximo"></textarea>
-                    <span asp-validation-for="AcercaDe" class="text-danger"></span>
+                <div class="rounded-xl border border-[var(--linea)] bg-[var(--campo)]/70 p-3" data-campo-box="Telefono">
+                <label asp-for="Telefono" class="form-label"></label>
+                <input asp-for="Telefono" type="tel" class="form-control" autocomplete="tel" maxlength="20" />
+                <span asp-validation-for="Telefono" class="text-danger"></span>
+            </div>
+            <div class="rounded-xl border border-[var(--linea)] bg-[var(--campo)]/70 p-3 sm:col-span-2" data-campo-box="AcercaDe">
+                <label asp-for="AcercaDe" class="form-label"></label>
+                <textarea asp-for="AcercaDe" class="form-control" rows="3" maxlength="@ApplicationUser.AcercaDeMaximo"></textarea>
+                <span asp-validation-for="AcercaDe" class="text-danger"></span>
                 </div>
             </div>
 

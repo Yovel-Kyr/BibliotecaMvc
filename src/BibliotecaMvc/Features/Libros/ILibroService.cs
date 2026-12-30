@@ -22,7 +22,7 @@ public interface ILibroService
 
     Task<RestoreResult> RestoreAsync(int id);
 
-    /// <summary>DELETE físico; solo afecta a libros en la papelera.</summary>
+    /// Eliminado físico
     Task<bool> EliminarPermanenteAsync(int id);
 
     Task<Dictionary<string, string>> ValidateBusinessRulesAsync(LibroInput input, int? excludeId);

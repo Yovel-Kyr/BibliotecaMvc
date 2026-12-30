@@ -1,4 +1,4 @@
-// Reglas de Stock y Precio; se aplica a la página completa o al formulario del modal.
+// Reglas de Stock y Precio
 window.initLibroForm = function (form) {
     const $form = $(form);
     const $stock = $form.find('#Stock');
@@ -9,13 +9,26 @@ window.initLibroForm = function (form) {
         return Number.isNaN(valor) ? Number($stock.data('stock-minimo')) : valor;
     };
 
-    $.validator.addMethod('maxstockminimo',
-        value => value === '' || Number(value) <= limite(),
-        () => `El stock no puede superar el stock mínimo ${limite()}.`);
+    
+    const esStockValido = value => /^\d+$/.test(String(value ?? '').trim());
 
-    $stock.rules('add', { maxstockminimo: true });
+    $.validator.addMethod('stockvalido', esStockValido,
+        'El stock no debe ser menor que 0.');
+
+    $stock.rules('add', { required: true, stockvalido: true });
+
+    // Aviso de stock bajo
+    $minimo.rules('add', { required: true, stockvalido: true });
+    const avisarStockBajo = () => {
+        const valor = String($stock.val() ?? '');
+        const bajo = esStockValido(valor) && Number(valor) <= limite();
+        $form.find('#stockAviso').prop('hidden', !bajo);
+    };
+    $stock.on('input', avisarStockBajo);
+    avisarStockBajo();
+
     const $precio = $form.find('#Precio');
-    const $maximo = $form.find('#PrecioMaximo'); // solo existe para Admin
+    const $maximo = $form.find('#PrecioMaximo'); 
     const vigente = $precio.attr('max');
 
     const precioMaximo = () => {
@@ -32,7 +45,7 @@ window.initLibroForm = function (form) {
         if ($precio.val()) $precio.valid();
     });
 
-    $minimo.on('input', () => $stock.valid());
+    $minimo.on('input', avisarStockBajo);
 };
 
 $(function () {

@@ -18,13 +18,13 @@ public class LibroServiceTests : IAsyncLifetime
         if (_cadena.Length == 0) return;
         SqlConnection.ClearAllPools();
         var b = new SqlConnectionStringBuilder(_cadena);
-        var nombre = b.InitialCatalog; // generado por la prueba: solo letras y dígitos
+        var nombre = b.InitialCatalog;
         b.InitialCatalog = "master";
         await new SqlDb(b.ConnectionString).EjecutarAsync(
             $"ALTER DATABASE [{nombre}] SET SINGLE_USER WITH ROLLBACK IMMEDIATE; DROP DATABASE [{nombre}];");
     }
 
-    // Cada prueba crea su propia base desechable con los mismos scripts de la aplicación.
+    
     private async Task<(SqlDb Db, LibroService Svc, int AutorId)> SetupAsync()
     {
         var b = new SqlConnectionStringBuilder(Environment.GetEnvironmentVariable(SqlFactAttribute.Variable))
@@ -299,7 +299,7 @@ public class LibroServiceTests : IAsyncLifetime
     }
 }
 
-/// <summary>Se omite si no hay un SQL Server de pruebas configurado.</summary>
+
 public sealed class SqlFactAttribute : FactAttribute
 {
     public const string Variable = "BIBLIOTECA_TEST_SQL";

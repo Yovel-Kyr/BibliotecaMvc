@@ -20,9 +20,11 @@ public class AutoresController : Controller
         return View(await _autores.ListarAsync(soloActivos: !EsAdmin));
     }
 
+    [Authorize(Roles = "Admin")]
     [HttpGet("crear")]
     public IActionResult Create() => this.Formulario("_AutorEditor", new Autor());
 
+    [Authorize(Roles = "Admin")]
     [HttpPost("crear")]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Create([Bind("Nombre,Nacionalidad,FechaNacimiento")] Autor autor)
@@ -51,7 +53,7 @@ public class AutoresController : Controller
         var existente = await _autores.ObtenerAsync(id);
         if (existente is null) return NotFound();
 
-        // El estado no se modifica desde Editar; siempre se conserva el actual.
+        
         autor.Estado = existente.Estado;
 
         if (!ModelState.IsValid) return this.Formulario("_AutorEditor", autor);
