@@ -274,4 +274,12 @@ html.dark .btn-outline-primary { color: #c9c5ff; }
 .form-switch .form-check-input:checked { background: radial-gradient(circle at 1.65rem 50%, #fff .48rem, transparent .5rem) var(--marca); }
 
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
-.nav-tabs .nav-link.active .badge { background: #fff; }
+.nav-tabs .nav-link.active .badge {
+  background: #fff;
+  color: var(--marca-fuerte); /* #4a44c0 en claro */
+}
+
+html.dark .nav-tabs .nav-link.active .badge {
+  background: rgba(255, 255, 255, 0.22);
+  color: #fff;
+}

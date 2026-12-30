@@ -45,12 +45,6 @@ docker compose up --build
 
 Vertical Slice (`Features/<Módulo>`), `Domain/` e `Infrastructure/` (Persistence, Security, Identity).
 
-- Único esquema: **JWT Bearer**. Identity se usa solo como almacén de usuarios y roles.
-- Web: el JWT viaja en la cookie `HttpOnly` `api_token` (`SameSite=Lax`). API: `Authorization: Bearer`.
-- En `/api`, escribir usando la cookie exige `X-Requested-With: fetch` (lo añade `apiFetch`).
-- Duración: `Jwt:ExpirationMinutes` (60) o `Jwt:RememberMinutes` (480, "Recordarme"). Sin renovación deslizante.
-- La revocación por `jti` vive en `IMemoryCache`: se pierde al reiniciar y no se comparte entre instancias.
-- Define `Jwt:Key` (32 bytes o más); si falta, se genera una al arrancar y los tokens dejan de valer al reiniciar.
 
 ## 4. Persistencia
 
@@ -58,7 +52,7 @@ No se usan migraciones de EF. Al arrancar, la aplicación crea la base si falta 
 
 | Script | Contenido |
 |---|---|
-| `001_esquema.sql` | Tablas (incluidas las de Identity), índices y migración de bases anteriores |
+| `001_esquema.sql` | Tablas , índices |
 | `002_trigger_max_libros.sql` | Máximo 5 libros por autor |
 | `003_seed.sql` | Configuración y datos de ejemplo |
 

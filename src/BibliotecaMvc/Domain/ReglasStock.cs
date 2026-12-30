@@ -1,6 +1,6 @@
 namespace BibliotecaMvc.Domain;
 
-// Regla única de stock: obligatorio y mayor o igual a 0. El stock mínimo no es un tope.
+// Regla de stock
 public static class ReglaStock
 {
     public const string Obligatorio = "El stock es obligatorio.";
